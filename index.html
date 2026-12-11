@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d0e13">
   <title>ZICA Creative Quest</title>
-  <meta name="description" content="A free visual quiz about animation, VFX, gaming, design and filmmaking from ZICA Pune. Earn your certificate.">
+  <meta name="description" content="Pick your level, answer 10 visual questions about animation, VFX, gaming, design and fine arts, and unlock a surprise reward from ZICA Pune.">
   <meta property="og:title" content="ZICA Creative Quest">
   <meta property="og:description" content="Think like an animator. See like a VFX artist. A free creative quest from ZICA Pune.">
   <meta property="og:type" content="website">
@@ -28,7 +28,7 @@
 
   <!-- ============================ Top bar ============================ -->
   <header class="topbar">
-    <a class="brand" id="brand" href="./" aria-label="ZICA Creative Quest home"><span class="brand__word">ZICA <span>Pune</span></span></a>
+    <a class="brand" id="brand" href="./" aria-label="ZICA Pune — Creative Quest home"><img class="brand__logo" src="assets/img/zica-logo-light.png" alt="ZICA — Zee Institute of Creative Art, Pune"></a>
     <div class="topbar__right"><span class="hud" id="hudRight">creative_quest</span><span id="modeBadge"></span></div>
   </header>
 
@@ -44,34 +44,67 @@
         <div class="welcome__copy">
           <p class="kicker"><i class="rec"></i>ZICA Pune · Kothrud</p>
           <h1 class="welcome__title" id="welcomeTitle">Creative<br>Quest</h1>
-          <p class="welcome__tagline" id="welcomeTagline">Your imagination. Your next move.</p>
-          <p class="welcome__intro" id="welcomeIntro">Think like an animator. See like a VFX artist. Discover what you could create.</p>
+          <p class="welcome__tagline" id="welcomeTagline">Your imagination. Your next level.</p>
+          <p class="welcome__intro" id="welcomeIntro">Pick your level, answer 10 quick visual questions and unlock a surprise reward.</p>
           <ul class="chips" aria-label="What the quest covers">
-            <li>Animation</li><li>VFX</li><li>Gaming</li><li>Design</li><li>Filmmaking</li><li>Creative thinking</li>
+            <li>Animation</li><li>VFX</li><li>Gaming</li><li>Graphic Design</li><li>UI / UX</li><li>Fine Arts</li><li>Filmmaking</li>
           </ul>
           <div class="welcome__cta">
             <button class="btn btn--key btn--xl" id="btnStart" type="button">Start My Creative Quest</button>
-            <p class="welcome__meta mono" id="welcomeMeta">25 questions · ~6 min · certificate</p>
+            <p class="welcome__meta mono" id="welcomeMeta">3 levels · 10 questions · ~3 min · certificate + reward</p>
           </div>
-          <p class="welcome__note">Not an admission test — just a fun creative warm-up. Finish it and earn a certificate.</p>
+          <div class="levels-peek" aria-hidden="true"><span><i></i>Basic</span><span><i></i><i></i>Intermediate</span><span><i></i><i></i><i></i>Pro</span></div>
+          <p class="welcome__note">Free for everyone — school students to working creators. Every player gets a certificate.</p>
         </div>
       </div>
     </section>
 
-    <!-- =========================== 2. NAME =========================== -->
-    <section class="screen" data-screen="name" aria-labelledby="nameTitle">
-      <div class="narrow center">
-        <div class="mascot" id="mascotName" data-avatar="avatarNameUrl">
-          <div class="keyglyph" aria-hidden="true"><i></i></div>
+    <!-- =========================== 2. ABOUT YOU =========================== -->
+    <section class="screen" data-screen="about" aria-labelledby="aboutTitle">
+      <div class="about">
+        <div class="panel">
+          <p class="kicker mono">scene setup · about you</p>
+          <h2 class="h2" id="aboutTitle" tabindex="-1">First, tell us about you</h2>
+          <p class="muted">Takes 20 seconds. Your name goes on your certificate.</p>
+          <form id="aboutForm" class="form" novalidate autocomplete="on">
+            <div class="field">
+              <label for="aName">Full name</label>
+              <input class="input" id="aName" name="name" autocomplete="name" maxlength="60" placeholder="e.g. Riya Sharma" enterkeyhint="next">
+              <p class="field__err" id="eAName"></p>
+            </div>
+            <div class="field">
+              <label for="aPhone">Mobile number (WhatsApp)</label>
+              <div class="phone phone--in">
+                <span class="phone__prefix" aria-hidden="true">+91</span>
+                <input class="input" id="aPhone" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="16" placeholder="98765 43210" aria-label="10-digit mobile number">
+                <span class="phone__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+              </div>
+              <p class="field__err" id="eAPhone"></p>
+            </div>
+            <div class="field">
+              <label for="aEdu">Education</label>
+              <select class="input select" id="aEdu" name="education"><option value="">Choose what fits you best</option></select>
+              <input class="input" id="aEduOther" maxlength="60" placeholder="Type your education" hidden>
+              <p class="field__err" id="eAEdu"></p>
+            </div>
+            <div class="hp" aria-hidden="true"><label for="aWebsite">Website</label><input id="aWebsite" tabindex="-1" autocomplete="off"></div>
+            <p class="notice" id="aboutNotice">We use these details for your certificate and to tell you about ZICA Pune courses. We never share them.</p>
+            <button class="btn btn--key btn--block btn--xl" id="btnAbout" type="submit">Choose My Level</button>
+          </form>
         </div>
-        <h2 class="h2" id="nameTitle" tabindex="-1">What should we call you?</h2>
-        <p class="muted">Optional — we only use it to personalise your quest.</p>
-        <form class="name-form" id="nameForm" autocomplete="on" novalidate>
-          <label class="sr-only" for="nameInput">Your first name</label>
-          <input class="input input--center" id="nameInput" name="given-name" autocomplete="given-name" maxlength="40" placeholder="Your first name" enterkeyhint="go">
-          <button class="btn btn--key btn--block" type="submit" id="btnName">Continue</button>
-          <button class="btn btn--link" type="button" id="btnSkipName">Skip for now</button>
-        </form>
+      </div>
+    </section>
+
+    <!-- =========================== 2b. LEVEL =========================== -->
+    <section class="screen" data-screen="level" aria-labelledby="levelTitle">
+      <div class="lvl">
+        <div class="center">
+          <p class="kicker mono">choose difficulty</p>
+          <h2 class="h2" id="levelTitle" tabindex="-1">Pick your level</h2>
+          <p class="muted" id="levelSub">10 questions · score 6 or more to clear the level · each level hides a bigger reward</p>
+        </div>
+        <div class="lvl__cards" id="levelCards" role="list"></div>
+        <p class="fine center">You can try another level afterwards — new questions every time.</p>
       </div>
     </section>
 
@@ -80,10 +113,10 @@
       <div class="quiz">
         <div class="q-head">
           <div class="q-head__row">
-            <p class="q-count" id="qCount" aria-live="polite"><span class="q-count__n">01</span><span class="q-count__of">/ 25</span></p>
+            <p class="q-count" id="qCount" aria-live="polite"><span class="q-count__n">01</span><span class="q-count__of">/ 10</span></p>
             <span class="chip chip--cat" id="qCategory"></span>
           </div>
-          <div class="tl" id="tl" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="25" aria-valuenow="0">
+          <div class="tl" id="tl" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
             <div class="tl__track"></div><div class="tl__fill" id="tlFill"></div>
             <div class="tl__keys" id="tlKeys"></div>
             <div class="tl__head" id="tlHead" data-f="f01"></div>
@@ -117,17 +150,14 @@
           <p class="kicker mono" id="resKicker">Quest complete</p>
           <h2 class="h2" id="resTitle" tabindex="-1">Great job!</h2>
           <div class="score" aria-live="polite">
-            <span class="score__num" id="scoreNum">0</span><span class="score__of">/<span id="scoreTotal">25</span></span>
+            <span class="score__num" id="scoreNum">0</span><span class="score__of">/<span id="scoreTotal">10</span></span>
           </div>
           <div class="keystrip" id="keystrip" aria-hidden="true"></div>
           <p class="score__correct" id="scoreCorrect"></p>
           <p class="result__msg" id="resMsg"></p>
-          <div class="result__actions">
-            <button class="btn btn--key btn--block btn--xl" id="btnUnlock" type="button">Get My Free Lessons &amp; Certificate</button>
-            <button class="btn btn--ghost btn--block" id="btnRetry" type="button">Try Again — 25 New Questions</button>
-          </div>
+          <ol class="ladder" id="ladder" aria-label="Reward ladder"></ol>
+          <div class="result__actions" id="resActions"></div>
           <details class="recap"><summary>What you explored today</summary><ul class="recap__list" id="recap"></ul></details>
-          <p class="fine">This score is just for fun and learning — it has nothing to do with admissions.</p>
           <p class="fine" id="eligNote" hidden></p>
         </div>
       </div>
@@ -138,22 +168,22 @@
       <div class="contact" id="contactWrap">
         <div class="contact__art" id="mascotContact" data-avatar="avatarContactUrl"></div>
         <div class="panel">
-          <p class="kicker mono">Step 1 of 2 · your details</p>
-          <h2 class="h2" id="contactTitle" tabindex="-1">Unlock your free creative learning</h2>
-          <p class="muted" id="contactCopy">Enter your details to access free introductory lessons, creative resources and your certificate from ZICA Pune.</p>
+          <p class="kicker mono">export settings · certificate</p>
+          <h2 class="h2" id="contactTitle" tabindex="-1">Where should we send your certificate?</h2>
+          <p class="muted" id="contactCopy">Add your email so your certificate and reward details reach you. Then reveal your reward.</p>
           <!-- Step A: how do you want to continue? -->
           <div class="signin" id="signinBox">
             <button class="btn btn--google btn--block btn--xl" id="btnGoogle" type="button"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
-            <p class="signin__why">Quickest — your name and email fill in by themselves, and your email is verified.</p>
+            <p class="signin__why">Quickest — your email fills in by itself and is verified.</p>
             <div class="or" role="separator"><span>or</span></div>
-            <button class="btn btn--ghost btn--block" id="btnNoGoogle" type="button">Continue without Google</button>
+            <button class="btn btn--ghost btn--block" id="btnNoGoogle" type="button">Type my email instead</button>
             <button class="btn btn--link" id="btnBackScore0" type="button">Back to my score</button>
           </div>
 
           <!-- Step B: details -->
           <form id="leadForm" class="form" novalidate autocomplete="on" hidden>
             <div class="gbadge" id="gBadge" hidden><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span><strong>Signed in with Google</strong><br><span id="gEmailLine"></span></span></div>
-            <div class="field">
+            <div class="field" id="nameField" hidden>
               <label for="fName">Name</label>
               <input class="input" id="fName" name="name" autocomplete="name" maxlength="80" placeholder="Your full name">
               <p class="field__err" id="eName"></p>
@@ -163,7 +193,7 @@
               <input class="input" id="fEmail" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="you@example.com">
               <p class="field__err" id="eEmail"></p>
             </div>
-            <div class="field">
+            <div class="field" id="phoneField" hidden>
               <label for="fPhone">Mobile number (WhatsApp)</label>
               <div class="phone phone--in">
                 <span class="phone__prefix" aria-hidden="true">+91</span>
@@ -184,40 +214,13 @@
               </label>
               <label class="check">
                 <input type="checkbox" id="fMarketing" checked><span class="check__box" aria-hidden="true"></span>
-                <span>Keep me posted about ZICA Pune courses, workshops and events on WhatsApp and email. <span class="opt">(optional)</span></span>
+                <span>Keep me posted about ZICA Pune courses, workshops and offers on WhatsApp and email. <span class="opt">(optional)</span></span>
               </label>
             </div>
-            <p class="notice" id="notice">You get the free lessons either way. We use your details to give you access, send your certificate and keep a record of your quiz — and message you about courses only if the box above is ticked. You can ask us to stop at any time.</p>
-            <button class="btn btn--key btn--block btn--xl" id="btnLead" type="submit">Get Free Access</button>
+            <p class="notice" id="notice">You get your certificate either way. We use your details to send it, keep a record of your quest, and message you about courses only if the box above is ticked. You can ask us to stop at any time.</p>
+            <button class="btn btn--key btn--block btn--xl" id="btnLead" type="submit">Continue</button>
             <button class="btn btn--link" id="btnBackScore" type="button">Back</button>
           </form>
-        </div>
-      </div>
-    </section>
-
-    <!-- =========================== 7. DONE =========================== -->
-    <section class="screen" data-screen="done" aria-labelledby="doneTitle">
-      <div class="done-wrap">
-        <div class="narrow center done">
-          <div class="done__seal" aria-hidden="true"><svg viewBox="0 0 120 120"><rect class="done__ring" x="24" y="24" width="72" height="72" rx="8" transform="rotate(45 60 60)"/><path class="done__tick" d="M41 61l13 13 26-29"/></svg></div>
-          <h2 class="h2" id="doneTitle" tabindex="-1">You're in!</h2>
-          <p class="lead" id="doneText">Your free lessons are ready.</p>
-          <a class="btn btn--cyan btn--block btn--xl" id="btnLessons" href="#" target="_blank" rel="noopener" hidden>Open My Free Lessons</a>
-        </div>
-
-        <div class="cert-offer" id="certOffer" hidden>
-          <div class="cert-offer__art" data-avatar="avatarCertUrl"></div>
-          <div class="cert-offer__body">
-            <p class="kicker mono">Step 2 of 2 · your certificate</p>
-            <h3 class="cert-offer__title">Claim your certificate</h3>
-            <p id="certOfferText">A ZICA Creative Quest certificate with your name on it. Check your details and download it instantly.</p>
-            <button class="btn btn--key btn--block" id="btnClaim" type="button">Get My Certificate</button>
-          </div>
-        </div>
-
-        <div class="narrow center">
-          <button class="btn btn--ghost btn--block" id="btnPlayAgain" type="button">Play Again — 25 New Questions</button>
-          <p class="fine" id="contactLine"></p>
         </div>
       </div>
     </section>
@@ -231,7 +234,7 @@
         </div>
         <div class="panel confirm__panel">
           <h2 class="h2" id="confirmTitle" tabindex="-1">Check your certificate details</h2>
-          <p class="muted">Tap the pencil to fix anything before we create your certificate.</p>
+          <p class="muted">Tap the pencil to fix anything. <strong class="warn">Once your certificate is created, the name is locked</strong> — it must match your photo ID when you claim your reward.</p>
           <div class="details">
             <div class="detail" data-field="name">
               <div class="detail__view">
@@ -276,11 +279,11 @@
           </div>
           <label class="check confirm__check">
             <input type="checkbox" id="fConfirm"><span class="check__box" aria-hidden="true"></span>
-            <span>My name is spelled correctly and these contact details are mine.</span>
+            <span>This is my own name, spelled correctly, and these contact details are mine.</span>
           </label>
           <p class="notice" id="otpHint">Your certificate is created straight away — download it on the next screen.</p>
-          <button class="btn btn--key btn--block btn--xl" id="btnSendCode" type="button">Create My Certificate</button>
-          <button class="btn btn--link" id="btnBackDone" type="button">Back</button>
+          <button class="btn btn--key btn--block btn--xl" id="btnSendCode" type="button">Create Certificate &amp; Reveal Reward</button>
+          <button class="btn btn--link" id="btnBackDone" type="button">Back to my score</button>
         </div>
       </div>
     </section>
@@ -306,22 +309,44 @@
       </div>
     </section>
 
-    <!-- ======================== 10. CERTIFICATE ======================== -->
+    <!-- ======================== 10. REWARD + CERTIFICATE ======================== -->
     <section class="screen" data-screen="certificate" aria-labelledby="certTitle">
       <div class="certdone">
         <div class="certdone__head center">
-          <p class="kicker mono">render complete</p>
+          <p class="kicker mono" id="certKicker">export · pdf</p>
           <h2 class="h2" id="certTitle" tabindex="-1">Your certificate is ready!</h2>
           <p class="muted" id="certSub"></p>
         </div>
         <div class="certdone__grid">
           <div class="certdone__preview"><div id="certFinal"></div></div>
           <div class="certdone__actions">
+            <div class="rcard" id="rewardCard" hidden>
+              <div class="rcard__art" id="rcardArt"></div>
+              <div class="rcard__body">
+                <p class="rcard__tag mono" id="rcardTag">reward unlocked</p>
+                <h3 class="rcard__title" id="rcardTitle"></h3>
+                <ul class="rcard__list" id="rcardList"></ul>
+              </div>
+            </div>
             <a class="btn btn--key btn--block btn--xl" id="btnPdf" href="#" target="_blank" rel="noopener">Download Certificate (PDF)</a>
-            <button class="btn btn--cyan btn--block" id="btnShare" type="button">Share My Achievement</button>
-            <a class="btn btn--ghost btn--block" id="btnCertPage" href="#" target="_blank" rel="noopener">Open Verification Page</a>
-            <a class="btn btn--ghost btn--block" id="btnLessons2" href="#" target="_blank" rel="noopener" hidden>Open My Free Lessons</a>
+            <div class="row2">
+              <a class="btn btn--ghost btn--block" id="btnPrint" href="#" target="_blank" rel="noopener">Print</a>
+              <button class="btn btn--ghost btn--block" id="btnShare" type="button">Share</button>
+            </div>
+            <a class="btn btn--wa btn--block" id="btnWa" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.3 2.2 2.2 0 00.2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg><span>Claim on WhatsApp</span></a>
+            <div class="claim" id="claimBox" hidden>
+              <p class="claim__h mono">how to claim</p>
+              <ol class="claim__steps">
+                <li>Visit <strong>ZICA Pune · Kothrud</strong> with this certificate (printed or on your phone).</li>
+                <li>Bring a photo ID with <strong>the same name</strong>.</li>
+                <li>Take admission to an eligible programme — your reward depends on the programme you join.</li>
+              </ol>
+              <p class="claim__terms" id="claimTerms"></p>
+            </div>
+            <a class="btn btn--cyan btn--block" id="btnExplore" href="#" target="_blank" rel="noopener" hidden>Explore Courses on the ZICA Pune Website</a>
+            <button class="btn btn--ghost btn--block" id="btnNextLevel" type="button" hidden></button>
             <p class="notice" id="certNote"></p>
+            <button class="btn btn--link" id="btnClose" type="button">Close</button>
           </div>
         </div>
       </div>
@@ -337,6 +362,29 @@
       </div>
     </section>
   </main>
+
+  <!-- Partner strip -->
+  <footer class="partners" aria-label="Partners">
+    <span class="partners__lbl mono">a ZEE Learn initiative</span>
+    <img src="assets/img/cert-logo-2.png" alt="ZEE Learn" height="26">
+    <span class="partners__sep" aria-hidden="true"></span>
+    <span class="partners__lbl mono">branding partner</span>
+    <img src="assets/img/zmedia.png" alt="Z Media" height="22">
+  </footer>
+
+  <!-- Reward reveal (full screen) -->
+  <div class="reveal" id="reveal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="revealTitle">
+    <div class="reveal__glow"></div>
+    <div class="reveal__rays" aria-hidden="true"></div>
+    <div class="reveal__inner">
+      <p class="kicker mono reveal__kicker" id="revealKicker">reward unlocked</p>
+      <div class="reveal__art" id="revealArt"></div>
+      <h2 class="reveal__title" id="revealTitle" tabindex="-1"></h2>
+      <p class="reveal__for" id="revealFor"></p>
+      <button class="btn btn--key btn--xl reveal__btn" id="btnRevealNext" type="button">Claim It — See My Certificate</button>
+    </div>
+    <div class="confetti confetti--wide" id="revealConfetti"></div>
+  </div>
 
   <!-- Answer feedback (bottom sheet) — outside <main> so it pins to the screen -->
   <div class="scrim" id="scrim"></div>
@@ -358,6 +406,7 @@
   <script src="assets/js/visuals.js"></script>
   <script src="assets/js/torus.js"></script>
   <script src="assets/js/certificate.js"></script>
+  <script src="assets/js/rewards.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 </html>

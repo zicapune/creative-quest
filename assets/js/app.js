@@ -1,10 +1,12 @@
 /* =====================================================================
-   ZICA CREATIVE QUEST — app.js  (v3 · viewport theme)
-   welcome → name → quiz (+feedback) → result
-           → contact: "Continue with Google" (Supabase Auth) or "Continue without Google"
-           → done → confirm details (edit ✏️) → certificate
-   The old 6-digit code step only runs when the setting otp_enabled = true (dormant).
-   Answers, scores, codes and certificates are all decided on the server.
+   ZICA CREATIVE QUEST — app.js  (v4 · levels + rewards)
+   welcome → about you (name · mobile · education — saved straight away)
+           → pick a level (Basic / Intermediate / Pro)
+           → 10 random questions (+feedback) → result + reward ladder
+              ↳ level up for a bigger reward, or try again with new questions
+           → email ("Continue with Google" or type it) → confirm name (locked after issue)
+           → reward reveal (confetti → reward) → certificate + how to claim
+   Answers, scores, levels and certificates are all decided on the server.
    ===================================================================== */
 (function () {
   'use strict';
@@ -13,24 +15,29 @@
   var C = Object.assign({}, CFG.DEFAULTS || {});
   var API = window.CQ_API;
   var LETTERS = ['A', 'B', 'C', 'D'];
+  var LEVELS = ['basic', 'intermediate', 'pro'];
+  var LABEL = { basic: 'Basic', intermediate: 'Intermediate', pro: 'Pro' };
+  var LEVEL_INFO = {
+    basic: { who: 'School students & beginners', desc: 'Everyday creative questions — colours, cartoons, apps, games and movies.' },
+    intermediate: { who: 'Know a bit of design, animation or film', desc: 'Studio basics — animation principles, VFX, typography, UI and camera.' },
+    pro: { who: 'Creators who already use creative software', desc: 'Pro-level craft — 3D, compositing, lighting, UX and film language.' }
+  };
   var $ = function (id) { return document.getElementById(id); };
   var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var torusA = null, torusB = null;
   var S = {
-    name: '', attemptId: '', attemptNo: 0, questions: [], idx: 0, selected: -1,
+    name: '', profile: null, level: 'basic', bestLevel: '', tries: {}, finished: [],
+    attemptId: '', attemptNo: 0, questions: [], idx: 0, selected: -1,
     locked: false, busy: false, answered: 0, result: null, startPromise: null,
     lead: null,            // { id, key }
-    contact: null,         // { name, email, phone, countryCode, national, emailVerified, phoneVerified }
-    landingUrl: '',
-    otp: null,             // { channel, masked, testCode }   (only when otp_enabled)
+    contact: null,         // { name, email, phone, national, verified, … }
+    otp: null,             // only when otp_enabled (dormant)
     certificate: null,
     google: null,          // { token, email, name, exp } after "Continue with Google"
-    mode: ''               // 'google' | 'manual' — how the details form was filled
+    mode: ''               // 'google' | 'manual'
   };
   var SUPA = String(CFG.SUPABASE_URL || '').replace(/\/+$/, '');
-  // The Google button only shows once Supabase confirms the Google provider is switched on,
-  // so a half-finished setup can never strand a student on an error page.
   var googleReady = false;
   function googleAvailable() { return API.mode === 'live' && !!SUPA && C.googleLogin !== false && googleReady; }
   if (API.mode === 'live' && SUPA && window.fetch) {
@@ -40,6 +47,14 @@
       .catch(function () { googleReady = false; });
   }
   function otpOn() { return C.otpEnabled === true; }
+  function rank(l) { return LEVELS.indexOf(l); }
+  function nextLevel(l) { return LEVELS[rank(l) + 1] || ''; }
+  function passMark() { return Math.min(Number(C.passMark) || 6, (S.result && S.result.total) || 10); }
+  function rewards() {
+    var list = (C.cert && C.cert.rewards) || [];
+    return LEVELS.map(function (l, i) { var r = list[i] || {}; return { level: l, title: r.title || ((CFG.DEFAULTS.rewards || {})[l] || {}).title || '', for: r.for || ((CFG.DEFAULTS.rewards || {})[l] || {}).for || '' }; });
+  }
+  function rewardsUpTo(l) { return rewards().slice(0, rank(l) + 1); }
 
   /* ---------------------------- helpers ---------------------------- */
   function esc(s) {
@@ -49,6 +64,8 @@
   }
   function store(k, v) { try { if (v == null) sessionStorage.removeItem('cq_' + k); else sessionStorage.setItem('cq_' + k, JSON.stringify(v)); } catch (e) {} }
   function recall(k) { try { return JSON.parse(sessionStorage.getItem('cq_' + k) || 'null'); } catch (e) { return null; } }
+  function keep(k, v) { try { localStorage.setItem('cq_' + k, JSON.stringify(v)); } catch (e) {} }
+  function kept(k) { try { return JSON.parse(localStorage.getItem('cq_' + k) || 'null'); } catch (e) { return null; } }
   function device() {
     var w = window.innerWidth || 1024;
     var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
@@ -77,6 +94,7 @@
     btn.classList.toggle('is-busy', !!on);
     btn.setAttribute('aria-busy', on ? 'true' : 'false');
   }
+  function diamonds(n) { var h = ''; for (var i = 0; i < 3; i++) h += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return '<span class="dia" aria-hidden="true">' + h + '</span>'; }
 
   /* ---------------------------- screens ---------------------------- */
   var current = 'welcome';
@@ -94,29 +112,18 @@
     var f = focusId ? $(focusId) : next.querySelector('h2[tabindex="-1"], h1');
     if (f) setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }, 60);
   }
-  var HUD = { welcome: 'viewport · persp', name: 'scene setup', quiz: 'timeline', result: 'render complete', contact: 'export settings',
-    done: 'output', confirm: 'final check', otp: 'verify', certificate: 'export · pdf', error: 'render failed' };
+  var HUD = { welcome: 'viewport · persp', about: 'scene setup', level: 'difficulty', quiz: 'timeline', result: 'render complete', contact: 'export settings',
+    confirm: 'final check', otp: 'verify', certificate: 'export · pdf', error: 'render failed' };
   function showFatal(msg) { $('errText').textContent = msg; show('error', 'errTitle'); }
 
   /* --------------------------- branding --------------------------- */
-  function img(src, alt, cls, onFail) {
-    var i = new Image();
-    i.alt = alt || '';
-    if (cls) i.className = cls;
-    i.decoding = 'async';
-    i.onerror = function () { i.remove(); if (onFail) onFail(); };
-    i.src = src;
-    return i;
+  function fillSelect(sel, list, keepFirst) {
+    if (sel.options.length > (keepFirst ? 1 : 0) || !list || !list.length) return;
+    list.forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
   }
-
   function applyBranding() {
-    var brand = $('brand');
-    if (C.logoUrl && !brand.querySelector('.brand__logo')) {
-      var l = img(C.logoUrl, C.institute || 'ZICA Pune', 'brand__logo');
-      l.style.display = 'none';
-      l.onload = function () { var t = brand.querySelector('.brand__word'); if (t) t.remove(); l.style.display = ''; };
-      brand.insertBefore(l, brand.firstChild);
-    }
+    var logo = document.querySelector('.brand__logo');
+    if (logo && C.logoUrl && logo.getAttribute('src') !== C.logoUrl) logo.src = C.logoUrl;
     if (C.bgImageUrl) {
       var b = new Image();
       b.onload = function () { $('bgImg').style.backgroundImage = 'url("' + C.bgImageUrl.replace(/"/g, '%22') + '")'; $('bgImg').classList.add('is-on'); };
@@ -125,67 +132,29 @@
     if (C.tagline) $('welcomeTagline').textContent = C.tagline;
     if (C.intro) $('welcomeIntro').textContent = C.intro;
     if (C.title) document.title = C.title;
-
-    // Avatars: shown when the image exists, otherwise the built-in fallback stays
-    Array.prototype.forEach.call(document.querySelectorAll('[data-avatar]'), function (slot) {
-      var src = C[slot.getAttribute('data-avatar')];
-      if (!src || slot.getAttribute('data-loaded') === src) return;
-      slot.setAttribute('data-loaded', src);
-      var a = img(src, '', 'avatar');
-      a.onload = function () {
-        Array.prototype.forEach.call(slot.querySelectorAll(':not(img)'), function (n) { if (n.parentNode === slot) n.remove(); });
-        slot.classList.add('has-avatar');
-        if (slot.id === 'mascotContact') $('contactWrap').classList.add('has-art');
-      };
-      slot.appendChild(a);
-    });
-
-    var sel = $('fCourse');
-    if (sel.options.length <= 1 && C.courses && C.courses.length) {
-      C.courses.forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c; sel.appendChild(o); });
-    }
+    fillSelect($('aEdu'), C.education || (CFG.DEFAULTS || {}).education, true);
+    fillSelect($('fCourse'), C.courses, true);
     $('courseField').hidden = !(C.courses && C.courses.length);
-    $('waLessonRow').hidden = !C.waAvailable;
+    $('waLessonRow').hidden = true;
     if (C.privacyUrl && !$('notice').querySelector('a')) {
       $('notice').insertAdjacentHTML('beforeend', ' <a href="' + esc(C.privacyUrl) + '" target="_blank" rel="noopener">Privacy policy</a>.');
+      $('aboutNotice').insertAdjacentHTML('beforeend', ' <a href="' + esc(C.privacyUrl) + '" target="_blank" rel="noopener">Privacy policy</a>.');
     }
     if (!marketingTouched) $('fMarketing').checked = C.marketingPreticked !== false;
     if (C.eligibilityNote) { $('eligNote').textContent = C.eligibilityNote; $('eligNote').hidden = false; }
-    $('contactLine').textContent = C.contactLine || '';
-    var certOn = !C.cert || C.cert.enabled !== false;
-    $('btnUnlock').textContent = certOn ? 'Get My Free Lessons & Certificate' : 'Get My Free Lessons';
-    $('certOfferText').textContent = otpOn()
-      ? 'A ZICA Creative Quest certificate with your name on it. Check your details, verify with a quick code, and download it.'
-      : 'A ZICA Creative Quest certificate with your name on it. Check your details and download it instantly.';
     var want = $('fCourse').getAttribute('data-want');
     if (want) { $('fCourse').value = want; if ($('fCourse').value === want) $('fCourse').removeAttribute('data-want'); }
-    if (C.totalQuestions) $('welcomeMeta').textContent = C.totalQuestions + ' questions · ~' + Math.max(3, Math.round(C.totalQuestions / 4)) + ' min · certificate';
+    var n = C.totalQuestions || 10;
+    $('welcomeMeta').textContent = '3 levels · ' + n + ' questions · ~' + Math.max(2, Math.round(n / 3)) + ' min · certificate + reward';
+    $('levelSub').textContent = n + ' questions · score ' + (C.passMark || 6) + ' or more to clear a level · each level hides a bigger reward';
     if (API.mode === 'demo') $('modeBadge').innerHTML = '<span class="demo-badge" title="Nothing is saved. Connect Supabase in assets/js/config.js to go live.">Demo mode</span>';
   }
 
-  // Load live settings (welcome screen is already usable meanwhile)
   API.call('boot').then(function (live) {
     C = Object.assign({}, C, live || {});
     if (live && live.cert) C.cert = Object.assign({}, (CFG.DEFAULTS || {}).cert, live.cert);
     applyBranding();
   }).catch(function () { /* defaults are fine */ });
-
-  /* ============================ 1. WELCOME ============================ */
-  function startAttempt() {
-    // Attempts are counted per device, so "Try again" (and a reload) gives the other question set.
-    S.attemptNo = (Number(recall('attempts')) || 0) + 1;
-    store('attempts', S.attemptNo);
-    S.startPromise = API.call('start', { src: BOOT.src, campaign: BOOT.campaign, device: device(), attemptNo: S.attemptNo })
-      .then(function (res) {
-        S.attemptId = res.attemptId;
-        S.questions = res.questions || [];
-        S.set = res.set || '';
-        CQVisuals.preload(S.questions.map(function (q) { return q.asset; }));
-        return res;
-      });
-    S.startPromise.catch(function () {});
-    return S.startPromise;
-  }
 
   var qs = new URLSearchParams(location.search);
   var BOOT = {
@@ -193,32 +162,128 @@
     campaign: (qs.get('utm_campaign') || qs.get('campaign') || '').replace(/[^\w.\-]/g, '_').slice(0, 80)
   };
 
-  $('btnStart').addEventListener('click', function () {
-    startAttempt();
-    var saved = recall('name');
-    if (saved) $('nameInput').value = saved;
-    show('name', 'nameTitle');
+  /* ============================ 1. WELCOME ============================ */
+  $('btnStart').addEventListener('click', openAbout);
+
+  /* ========================== 2. ABOUT YOU ========================== */
+  function openAbout() {
+    var p = S.profile || {};
+    if (p.name && !$('aName').value) $('aName').value = p.name;
+    if (p.phone && !$('aPhone').value) { $('aPhone').value = p.phone; phoneUI('aPhone', false); }
+    if (p.education && !$('aEdu').value) {
+      $('aEdu').value = p.education;
+      if ($('aEdu').value !== p.education && p.education) { $('aEdu').value = 'Other'; $('aEduOther').hidden = false; $('aEduOther').value = p.education; }
+    }
+    show('about', 'aboutTitle');
+  }
+  $('aEdu').addEventListener('change', function () {
+    var other = this.value === 'Other';
+    $('aEduOther').hidden = !other;
+    if (other) $('aEduOther').focus();
+    setErr('aEdu', 'eAEdu', '');
+  });
+  $('aName').addEventListener('input', function () { if ($('eAName').textContent) setErr('aName', 'eAName', ''); });
+  $('aEduOther').addEventListener('input', function () { if ($('eAEdu').textContent) setErr('aEdu', 'eAEdu', ''); });
+
+  var aboutBusy = false;
+  $('aboutForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (aboutBusy) return;
+    var name = $('aName').value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+    var edu = $('aEdu').value === 'Other' ? $('aEduOther').value.trim() : $('aEdu').value;
+    var ok = true, first = null;
+    if (!/[A-Za-zÀ-ɏऀ-ॿ]{2,}/.test(name)) { setErr('aName', 'eAName', 'Please tell us your name.'); ok = false; first = 'aName'; } else setErr('aName', 'eAName', '');
+    if (!phoneUI('aPhone', true)) { ok = false; first = first || 'aPhone'; }
+    if (!edu) { setErr('aEdu', 'eAEdu', $('aEdu').value === 'Other' ? 'Please type your education.' : 'Please choose your education.'); ok = false; first = first || ($('aEdu').value === 'Other' ? 'aEduOther' : 'aEdu'); } else setErr('aEdu', 'eAEdu', '');
+    if (!ok) { $(first).focus(); return; }
+    aboutBusy = true;
+    var btn = $('btnAbout');
+    busy(btn, true);
+    API.call('register', {
+      name: name, phone: $('aPhone').value, education: edu, leadKey: S.lead ? S.lead.key : '',
+      website: $('aWebsite').value, src: BOOT.src, campaign: BOOT.campaign
+    }).then(function (res) {
+      aboutBusy = false; busy(btn, false);
+      if (!res.ok) {
+        var er = res.errors || {};
+        setErr('aName', 'eAName', er.name); setErr('aPhone', 'eAPhone', er.phone); setErr('aEdu', 'eAEdu', er.education);
+        $(er.name ? 'aName' : (er.phone ? 'aPhone' : 'aEdu')).focus();
+        return;
+      }
+      if (res.leadId) S.lead = { id: res.leadId, key: res.leadKey };
+      S.profile = { name: name, phone: indianMobile($('aPhone').value), education: edu };
+      S.name = name;
+      saveSession();
+      showLevel();
+    }).catch(function (err) { aboutBusy = false; busy(btn, false); toast(errText(err)); });
   });
 
-  /* ============================== 2. NAME ============================== */
-  $('nameForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    S.name = $('nameInput').value.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
-    if (S.name) store('name', S.name);
-    beginQuiz();
+  /* ============================ 2b. LEVEL ============================ */
+  function suggestedLevel() {
+    var edu = (S.profile && S.profile.education) || '';
+    var list = C.education || (CFG.DEFAULTS || {}).education || [];
+    var i = list.indexOf(edu);
+    if (i < 0) return 'basic';
+    if (/working/i.test(edu)) return 'pro';
+    if (/graduat|post/i.test(edu) && !/pursuing/i.test(edu)) return 'intermediate';
+    if (/graduation|diploma/i.test(edu)) return 'intermediate';
+    return 'basic';
+  }
+  function showLevel() {
+    var sug = suggestedLevel(), pm = C.passMark || 6, n = C.totalQuestions || 10;
+    $('levelCards').innerHTML = LEVELS.map(function (l, i) {
+      var info = LEVEL_INFO[l], cleared = S.bestLevel && rank(l) <= rank(S.bestLevel);
+      return '<button type="button" class="lcard lcard--' + l + (cleared ? ' is-cleared' : '') + '" data-level="' + l + '" role="listitem">' +
+        '<span class="lcard__top">' + diamonds(i + 1) + (l === sug && !cleared ? '<span class="lcard__tag">suggested for you</span>' : '') +
+        (cleared ? '<span class="lcard__tag lcard__tag--ok">cleared ✓</span>' : '') + '</span>' +
+        '<span class="lcard__name">' + LABEL[l] + '</span>' +
+        '<span class="lcard__who">' + esc(info.who) + '</span>' +
+        '<span class="lcard__desc">' + esc(info.desc) + '</span>' +
+        '<span class="lcard__reward"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>' +
+          (i === 0 ? 'Mystery reward' : (i === 1 ? 'Bigger mystery reward' : 'Biggest mystery reward')) + ' · clear ' + pm + '/' + n + '</span>' +
+        '<span class="lcard__go">Start ' + LABEL[l] + ' →</span>' +
+      '</button>';
+    }).join('');
+    show('level', 'levelTitle');
+  }
+  $('levelCards').addEventListener('click', function (e) {
+    var c = e.target.closest('.lcard');
+    if (c) startLevel(c.getAttribute('data-level'));
   });
-  $('btnSkipName').addEventListener('click', function () { S.name = ''; beginQuiz(); });
+  function startLevel(l) {
+    S.level = LEVELS.indexOf(l) >= 0 ? l : 'basic';
+    S.tries[S.level] = (S.tries[S.level] || 0) + 1;
+    startAttempt();
+    beginQuiz();
+  }
 
   /* ============================== 3. QUIZ ============================== */
+  function startAttempt() {
+    S.attemptNo = (Number(recall('attempts')) || 0) + 1;
+    store('attempts', S.attemptNo);
+    var seen = kept('seen_' + S.level) || [];
+    S.startPromise = API.call('start', { level: S.level, seen: seen, src: BOOT.src, campaign: BOOT.campaign, device: device(), attemptNo: S.attemptNo })
+      .then(function (res) {
+        S.attemptId = res.attemptId;
+        S.questions = res.questions || [];
+        keep('seen_' + S.level, seen.concat(S.questions.map(function (q) { return q.id; })).slice(-80));
+        CQVisuals.preload(S.questions.map(function (q) { return q.asset; }));
+        return res;
+      });
+    S.startPromise.catch(function () {});
+    return S.startPromise;
+  }
+
   function beginQuiz() {
+    var n = C.totalQuestions || 10;
     S.idx = 0; S.selected = -1; S.locked = false; S.answered = 0; S.result = null;
     show('quiz', 'qCount');
     $('qLoading').hidden = false;
     $('qLayout').hidden = true;
-    setCount(0, 25);
-    $('qCategory').textContent = '';
+    setCount(0, n);
+    $('qCategory').textContent = LABEL[S.level] + ' level';
     $('qCheer').innerHTML = greetingLine();
-    buildStrip(25);
+    buildStrip(n);
     (S.startPromise || startAttempt()).then(function () {
       if (!S.questions.length) throw new Error('No questions are active right now.');
       buildStrip(S.questions.length);
@@ -411,6 +476,10 @@
         return;
       }
       S.result = res;
+      res.level = res.level || S.level;
+      if (S.finished.indexOf(S.attemptId) < 0) S.finished.push(S.attemptId);
+      if (res.passed && rank(res.level) > rank(S.bestLevel)) S.bestLevel = res.level;
+      saveSession();
       closeSheet();
       showResult();
       if (S.lead) API.call('link', { attemptId: S.attemptId, leadId: S.lead.id, leadKey: S.lead.key }).catch(function () {});
@@ -440,45 +509,76 @@
   });
 
   /* ============================ 5. RESULT ============================ */
-  function scoreMessage(score, total) {
-    var p = total ? score / total : 0;
-    if (p >= 0.87) return 'You\'ve got a sharp creative eye. Imagine what you could make with the right tools and mentors.';
-    if (p >= 0.6) return 'Strong instincts! You already think like a creator — the free lessons will sharpen that eye even more.';
-    if (p >= 0.34) return 'Nice work! You picked up real studio vocabulary today — the kind artists use every single day.';
-    return 'Every artist starts somewhere — and you just learned ' + total + ' things that studios use every day.';
-  }
-
   function showResult() {
-    var r = S.result;
-    $('resTitle').textContent = firstName() ? 'Great job, ' + firstName() + '!' : 'Great job!';
-    $('resKicker').textContent = 'quest complete · ' + r.total + ' keyframes';
+    var r = S.result, lv = r.level || S.level, pm = r.passMark || passMark(), passed = !!r.passed, nx = nextLevel(lv);
+    var nm = firstName();
+    $('resTitle').textContent = passed ? (nm ? 'Level cleared, ' + nm + '!' : 'Level cleared!') : (nm ? 'So close, ' + nm + '!' : 'So close!');
+    $('resKicker').textContent = LABEL[lv].toLowerCase() + ' level · ' + (passed ? 'cleared' : 'not cleared yet');
     $('scoreTotal').textContent = r.total;
     $('scoreNum').textContent = '0';
-    $('scoreCorrect').textContent = r.score + ' correct ' + (r.score === 1 ? 'answer' : 'answers') + ' out of ' + r.total;
-    $('resMsg').textContent = scoreMessage(r.score, r.total);
-    $('btnRetry').textContent = 'Try Again — ' + r.total + ' New Questions';
-    $('btnPlayAgain').textContent = 'Play Again — ' + r.total + ' New Questions';
+    $('scoreCorrect').textContent = r.score + ' correct out of ' + r.total + ' · clear mark ' + pm;
+    var msg;
+    if (passed && nx) msg = 'Your ' + LABEL[lv] + ' reward is unlocked — we reveal it at the very end. Feeling brave? Clear ' + LABEL[nx] + ' to unlock a bigger one.';
+    else if (passed) msg = 'You cleared the toughest level. Your biggest reward is waiting — time for the reveal.';
+    else if (S.bestLevel) msg = 'You needed ' + pm + ' correct answers to clear ' + LABEL[lv] + '. Don\'t worry — your ' + LABEL[S.bestLevel] + ' reward is safe.';
+    else if ((S.tries[lv] || 0) < 2) msg = 'You needed ' + pm + ' correct answers to clear ' + LABEL[lv] + '. Try again with ' + r.total + ' new questions — you\'ve got this.';
+    else msg = 'You needed ' + pm + ' correct answers to clear ' + LABEL[lv] + '. Grab your certificate now — you can come back and play again anytime.';
+    $('resMsg').textContent = msg;
     $('recap').innerHTML = (r.recap || []).map(function (it) {
       return '<li><span class="recap__dot' + (it.correct ? ' is-ok' : '') + '" aria-hidden="true"></span>' + esc(it.topic) +
         '<span class="sr-only">' + (it.correct ? ' (answered correctly)' : ' (learned)') + '</span></li>';
     }).join('');
     $('keystrip').innerHTML = (r.recap || []).map(function (it, i) { return '<i class="' + (it.correct ? 'is-right' : '') + '" style="--i:' + i + '"></i>'; }).join('');
+    paintLadder(lv, passed);
+    paintResultActions(lv, passed);
     $('renderLabel2').innerHTML = 'final render · <b>0%</b>';
     if (!torusB && window.CQTorus) torusB = CQTorus($('torus2'), { mix: 0 });
     if (torusB) { torusB.set(0); torusB.start(); }
     show('result', 'resTitle');
     setTimeout(function () {
       countUp($('scoreNum'), r.score, 1100);
-      if (torusB) torusB.set(1);
-      renderPercent(1600);
-      confetti();
+      if (torusB) torusB.set(passed ? 1 : 0.45);
+      renderPercent(1600, passed ? 100 : 60);
+      if (passed) confetti();
     }, 250);
   }
-  function renderPercent(ms) {
+  function paintLadder(lv, passed) {
+    var pm = passMark();
+    $('ladder').innerHTML = LEVELS.map(function (l, i) {
+      var cleared = S.bestLevel && rank(l) <= rank(S.bestLevel);
+      var st = cleared ? 'is-cleared' : (l === lv ? 'is-current' : 'is-locked');
+      var note = cleared ? 'Reward unlocked · revealed at the end' : (l === lv ? 'Clear ' + pm + '/10 to unlock' : (rank(l) > rank(S.bestLevel || '') ? 'Bigger reward hidden here' : ''));
+      return '<li class="ladder__rung ' + st + '">' + diamonds(i + 1) + '<span class="ladder__name">' + LABEL[l] + '</span><span class="ladder__note">' + note + '</span>' +
+        '<span class="ladder__icon" aria-hidden="true">' + (cleared ? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>') + '</span></li>';
+    }).join('');
+  }
+  function paintResultActions(lv, passed) {
+    var box = $('resActions'), nx = nextLevel(lv), html = [], n = C.totalQuestions || 10;
+    function b(id, cls, text) { html.push('<button class="btn ' + cls + ' btn--block" id="' + id + '" type="button">' + esc(text) + '</button>'); }
+    if (passed && nx) { b('raUp', 'btn--key btn--xl', 'Level Up to ' + LABEL[nx] + ' — Bigger Reward'); b('raReveal', 'btn--ghost', 'Reveal My Reward Now'); }
+    else if (passed) b('raReveal', 'btn--key btn--xl', 'Reveal My Reward');
+    else {
+      if ((S.tries[lv] || 0) < 2) b('raRetry', 'btn--key btn--xl', 'Try Again — ' + n + ' New Questions');
+      if (S.bestLevel) b('raReveal', (S.tries[lv] || 0) < 2 ? 'btn--ghost' : 'btn--key btn--xl', 'Reveal My ' + LABEL[S.bestLevel] + ' Reward');
+      else if (rank(lv) > 0) b('raEasier', 'btn--ghost', 'Try the ' + LABEL[LEVELS[rank(lv) - 1]] + ' Level');
+      if (!S.bestLevel) {
+        if (html.length) html.push('<button class="btn btn--link" id="raCert" type="button">Just get my certificate</button>');
+        else b('raCert', 'btn--key btn--xl', 'Get My Certificate');
+      }
+    }
+    box.innerHTML = html.join('');
+    var on = function (id, fn) { var el = $(id); if (el) el.addEventListener('click', fn); };
+    on('raUp', function () { startLevel(nx); });
+    on('raReveal', claim);
+    on('raRetry', function () { startLevel(lv); });
+    on('raEasier', function () { startLevel(LEVELS[rank(lv) - 1]); });
+    on('raCert', claim);
+  }
+  function renderPercent(ms, to) {
     var t0 = performance.now(), el = $('renderLabel2');
     (function tick(t) {
       var k = Math.min(1, (t - t0) / ms);
-      el.innerHTML = 'final render · <b>' + Math.round(100 * (1 - Math.pow(1 - k, 2))) + '%</b>';
+      el.innerHTML = 'final render · <b>' + Math.round((to || 100) * (1 - Math.pow(1 - k, 2))) + '%</b>';
       if (k < 1) requestAnimationFrame(tick);
     })(t0);
   }
@@ -491,35 +591,49 @@
       if (k < 1) requestAnimationFrame(tick);
     })(t0);
   }
-  function confetti(box) {
+  function confetti(box, count) {
     if (reduceMotion) return;
     if (!box) {
       box = document.querySelector('.result__copy .confetti');
       if (!box) { box = document.createElement('div'); box.className = 'confetti'; document.querySelector('.result__copy').appendChild(box); }
     }
-    var cols = ['#ffb547', '#ff7a1a', '#5ce1e6', '#eceef4', '#ffb547', '#ff7a1a'], html = '';
-    for (var i = 0; i < 34; i++) {
-      var a = (Math.PI * 2 * i) / 34 + Math.random() * .3, d = 70 + Math.random() * 90;
+    var cols = ['#ffb547', '#ff7a1a', '#5ce1e6', '#eceef4', '#ffb547', '#ff7a1a'], html = '', N = count || 34, spread = count ? 2.6 : 1;
+    for (var i = 0; i < N; i++) {
+      var a = (Math.PI * 2 * i) / N + Math.random() * .3, d = (70 + Math.random() * 90) * spread;
       html += '<i style="--x:' + Math.round(Math.cos(a) * d) + 'px;--y:' + Math.round(Math.sin(a) * d - 30) + 'px;--r:' +
-        Math.round(Math.random() * 720 - 360) + 'deg;--c:' + cols[i % cols.length] + ';--d:' + (Math.random() * .15).toFixed(2) + 's"></i>';
+        Math.round(Math.random() * 720 - 360) + 'deg;--c:' + cols[i % cols.length] + ';--d:' + (Math.random() * .25).toFixed(2) + 's"></i>';
     }
+    box.innerHTML = '';
+    void box.offsetWidth;
     box.innerHTML = html;
   }
 
-  $('btnUnlock').addEventListener('click', function () {
-    if (S.lead) { showDone(); return; }
+  /** "Reveal my reward" / "Just get my certificate" → email → confirm → certificate. */
+  function claim() {
+    if (S.certificate && (S.certificate.level || '') === (S.bestLevel || '')) return showCertificate(false);
+    if (S.contact && S.contact.email) return linkAll().then(openConfirm);
     openContact();
-  });
-  $('btnRetry').addEventListener('click', retry);
-  $('btnPlayAgain').addEventListener('click', retry);
-  function retry() { startAttempt(); beginQuiz(); }
+  }
+  // Make sure every finished attempt (e.g. Basic cleared, then Intermediate tried) is on the lead.
+  function linkAll() {
+    if (!S.lead) return Promise.resolve();
+    var ids = S.finished.slice();
+    return ids.reduce(function (p, id) {
+      return p.then(function () { return API.call('link', { attemptId: id, leadId: S.lead.id, leadKey: S.lead.key }).catch(function () {}); });
+    }, Promise.resolve());
+  }
 
-  /* ============================ 6. CONTACT ============================ */
-  // Step A: "Continue with Google" or "Continue without Google".  Step B: the details form.
+  /* ============================ 6. CONTACT (email) ============================ */
   var marketingTouched = false;
   $('fMarketing').addEventListener('change', function () { marketingTouched = true; });
 
+  function prefillContact() {
+    var p = S.profile || {};
+    if (!$('fName').value.trim()) $('fName').value = p.name || S.name || '';
+    if (p.phone && !$('fPhone').value) $('fPhone').value = p.phone;
+  }
   function openContact() {
+    prefillContact();
     if (S.google && !googleExpired()) return showLeadForm('google');
     if (!googleAvailable()) return showLeadForm('manual');
     $('signinBox').hidden = false;
@@ -531,6 +645,7 @@
   function showLeadForm(mode) {
     var g = mode === 'google' && !!S.google;
     S.mode = g ? 'google' : 'manual';
+    prefillContact();
     $('signinBox').hidden = true;
     $('leadForm').hidden = false;
     $('gBadge').hidden = !g;
@@ -540,15 +655,16 @@
       $('gEmailLine').textContent = S.google.email;
       em.value = S.google.email;
       em.readOnly = true; em.setAttribute('aria-readonly', 'true');
-      if (!$('fName').value.trim()) $('fName').value = S.google.name || S.name || '';
     } else {
       if (em.readOnly) em.value = '';
       em.readOnly = false; em.removeAttribute('aria-readonly');
-      if (!$('fName').value.trim() && S.name) $('fName').value = S.name;
     }
+    // Name + mobile come from step 1; they only show if something is missing.
+    $('nameField').hidden = $('fName').value.trim().length >= 2;
+    $('phoneField').hidden = !!indianMobile($('fPhone').value);
     setErr('fEmail', 'eEmail', '');
     $('btnBackScore').textContent = googleAvailable() ? 'Back' : 'Back to my score';
-    show('contact', g && $('fName').value.trim() ? 'fPhone' : 'contactTitle');
+    show('contact', g ? 'contactTitle' : 'fEmail');
     if ($('fPhone').value) phoneUI('fPhone', false);
   }
 
@@ -558,7 +674,7 @@
     if (googleAvailable()) { $('signinBox').hidden = false; $('leadForm').hidden = true; busy($('btnGoogle'), false); show('contact', 'contactTitle'); }
     else backToScore();
   });
-  function backToScore() { if (S.result) showResult(); else show('welcome'); }
+  function backToScore() { if (S.result) showResult(); else showLevel(); }
 
   /* ---- Google (Supabase Auth, implicit flow: the token comes back in the URL #fragment) ---- */
   function googleExpired() { return !S.google || (S.google.exp && S.google.exp * 1000 < Date.now() + 60000); }
@@ -567,10 +683,11 @@
     var btn = $('btnGoogle');
     busy(btn, true);
     // The page reloads after Google, so remember where the student is.
+    saveSession();
     store('resume', {
-      attemptId: S.attemptId, attemptNo: S.attemptNo, set: S.set || '', result: S.result, name: S.name,
+      attemptId: S.attemptId, attemptNo: S.attemptNo, level: S.level, result: S.result, name: S.name,
       src: BOOT.src, campaign: BOOT.campaign,
-      phone: $('fPhone').value, course: $('fCourse').value, marketing: $('fMarketing').checked, marketingTouched: marketingTouched,
+      course: $('fCourse').value, marketing: $('fMarketing').checked, marketingTouched: marketingTouched,
       at: Date.now()
     });
     var back = location.origin + location.pathname;
@@ -600,11 +717,10 @@
     var r = recall('resume');
     store('resume', null);
     if (r && r.at && Date.now() - r.at < 2 * 3600 * 1000) {
-      S.attemptId = r.attemptId || ''; S.attemptNo = r.attemptNo || S.attemptNo; S.set = r.set || '';
-      S.result = r.result || null; S.name = r.name || '';
+      S.attemptId = r.attemptId || ''; S.attemptNo = r.attemptNo || S.attemptNo; S.level = r.level || S.level;
+      S.result = r.result || null; S.name = r.name || S.name;
       if (r.src) BOOT.src = r.src;
       if (r.campaign) BOOT.campaign = r.campaign;
-      if (r.phone) $('fPhone').value = r.phone;
       if (r.course) { $('fCourse').setAttribute('data-want', r.course); $('fCourse').value = r.course; }
       $('fMarketing').checked = r.marketing !== false;
       marketingTouched = !!r.marketingTouched;
@@ -618,11 +734,11 @@
     }
     if (r && r.result) {
       if (token && S.google.email) showLeadForm('google');
-      else { openContact(); toast('Google sign-in didn\'t finish. Try again, or tap "Continue without Google".', 7000); }
+      else { openContact(); toast('Google sign-in didn\'t finish. Try again, or type your email instead.', 7000); }
     } else if (token) {
       toast('Signed in with Google — start the quest and we\'ll use this account at the end.', 6000);
     } else if (err) {
-      toast('Google sign-in didn\'t finish. You can continue without Google at the end of the quest.', 6000);
+      toast('Google sign-in didn\'t finish. You can type your email at the end of the quest.', 6000);
     }
   }
 
@@ -659,10 +775,11 @@
     var msg = '';
     if (!ok && (force || ((phoneTouched[id] || digits.length >= 10) && el.value.trim()))) msg = PHONE_MSG;
     if (id === 'fPhone') setErr('fPhone', 'ePhone', msg);
+    else if (id === 'aPhone') setErr('aPhone', 'eAPhone', msg);
     else setDetailErr('phone', msg);
     return ok;
   }
-  ['fPhone', 'edPhone'].forEach(function (id) {
+  ['fPhone', 'edPhone', 'aPhone'].forEach(function (id) {
     $(id).addEventListener('input', function () { phoneUI(id, false); });
     $(id).addEventListener('blur', function () { if (this.value.trim()) { phoneTouched[id] = true; phoneUI(id, false); } });
   });
@@ -690,7 +807,7 @@
     var useGoogle = S.mode === 'google' && !!S.google;
     if (useGoogle && googleExpired()) {
       S.google = null; store('google', null);
-      toast('Your Google sign-in expired — tap "Continue with Google" again, or continue without Google.', 7000);
+      toast('Your Google sign-in expired — tap "Continue with Google" again, or type your email.', 7000);
       openContact();
       return;
     }
@@ -701,25 +818,27 @@
       attemptId: S.attemptId, leadKey: S.lead ? S.lead.key : '',
       accessToken: useGoogle ? S.google.token : '',
       name: $('fName').value, email: useGoogle ? '' : $('fEmail').value, phone: $('fPhone').value,
-      course: $('fCourse').value, waLesson: !$('waLessonRow').hidden && $('fWaLesson').checked,
+      education: (S.profile && S.profile.education) || '',
+      course: $('fCourse').value, waLesson: false,
       marketing: $('fMarketing').checked,
       consentSource: $('fMarketing').checked ? (marketingTouched ? 'Ticked by user' : 'Pre-ticked, kept') : (marketingTouched ? 'Unticked by user' : 'Not ticked'),
       website: $('fWebsite').value, src: BOOT.src, campaign: BOOT.campaign
     }).then(function (res) {
-      leadBusy = false; busy(btn, false);
       if (!res.ok) {
+        leadBusy = false; busy(btn, false);
         var er = res.errors || {};
         setErr('fName', 'eName', er.name); setErr('fEmail', 'eEmail', er.email); setErr('fPhone', 'ePhone', er.phone);
+        if (er.name) $('nameField').hidden = false;
+        if (er.phone) $('phoneField').hidden = false;
         if (er.email && S.mode === 'google') toast(er.email, 7000);
         $(er.name ? 'fName' : (er.email && S.mode !== 'google' ? 'fEmail' : 'fPhone')).focus();
         return;
       }
       S.lead = { id: res.leadId, key: res.leadKey };
       S.contact = res.contact || null;
-      S.landingUrl = res.landingUrl || '';
       if ($('fName').value.trim()) S.name = $('fName').value.trim();
       saveSession();
-      showDone();
+      return linkAll().then(function () { leadBusy = false; busy(btn, false); openConfirm(); });
     }).catch(function (err) {
       leadBusy = false; busy(btn, false);
       if (err && err.code === 'google_expired') { S.google = null; store('google', null); openContact(); toast(errText(err), 7000); return; }
@@ -728,33 +847,9 @@
   });
 
   function saveSession() {
-    store('lead', S.lead); store('contact', S.contact); store('landing', S.landingUrl); store('cert', S.certificate);
+    store('lead', S.lead); store('contact', S.contact); store('cert', S.certificate); store('profile', S.profile);
+    store('best', S.bestLevel); store('finished', S.finished); store('tries', S.tries);
   }
-
-  /* ============================== 7. DONE ============================== */
-  function showDone() {
-    var nm = firstName(), link = $('btnLessons');
-    if (S.landingUrl) {
-      $('doneTitle').textContent = nm ? 'You\'re in, ' + nm + '!' : 'You\'re in!';
-      $('doneText').textContent = 'Your free lessons are ready. Open them now, or grab your certificate first.';
-      link.href = S.landingUrl; link.hidden = false;
-    } else {
-      $('doneTitle').textContent = nm ? 'You\'re on the list, ' + nm + '!' : 'You\'re on the list!';
-      $('doneText').textContent = 'Our free lessons page is opening very soon. The ZICA Pune team will share your access link with you.';
-      link.hidden = true;
-    }
-    var certOn = !C.cert || C.cert.enabled !== false;
-    $('certOffer').hidden = !certOn;
-    $('btnClaim').textContent = S.certificate ? 'View My Certificate' : 'Get My Certificate';
-    show('done', 'doneTitle');
-  }
-  $('btnLessons').addEventListener('click', function () {
-    if (S.lead) API.call('opened', { leadId: S.lead.id, leadKey: S.lead.key }).catch(function () {});
-  });
-  $('btnClaim').addEventListener('click', function () {
-    if (S.certificate) return showCertificate();
-    openConfirm();
-  });
 
   /* ========================= 8. CONFIRM DETAILS ========================= */
   var preview = null;
@@ -782,14 +877,18 @@
       national: c.national || ''
     };
     detailEl('email').classList.toggle('is-locked', !!c.verified);
+    // After the certificate exists, the printed name is final.
+    var locked = !!S.certificate;
+    detailEl('name').classList.toggle('is-locked', locked);
+    if (locked) draft.name = S.certificate.name;
     if (!preview) {
-      preview = CQCert.render($('certPreview'), { name: draft.name }, C.cert || {}, { placeholderName: 'Your Name' });
-    }
+      preview = CQCert.render($('certPreview'), { name: draft.name, level: S.bestLevel }, C.cert || {}, { placeholderName: 'Your Name' });
+    } else preview.setLevel(S.bestLevel);
     paintDetails();
     ['name', 'email', 'phone'].forEach(function (f) { closeEditor(f); setDetailErr(f, ''); });
     $('fConfirm').checked = false;
-    $('otpHint').innerHTML = otpOn() ? otpHint() : 'Your certificate is created straight away — download it on the next screen.';
-    $('btnSendCode').textContent = otpOn() ? 'Send My Verification Code' : 'Create My Certificate';
+    $('otpHint').innerHTML = otpOn() ? otpHint() : (S.certificate ? 'Your certificate already exists, so the name stays as printed.' : 'Your certificate is created straight away.');
+    $('btnSendCode').textContent = otpOn() ? 'Send My Verification Code' : (S.bestLevel ? 'Create Certificate & Reveal Reward' : 'Create My Certificate');
     show('confirm', 'confirmTitle');
     // Names that can't be printed open the editor straight away
     if (!certName(draft.name)) {
@@ -900,6 +999,7 @@
         }
         S.contact = res.contact;
         if (res.contact && res.contact.name) { draft.name = res.contact.name; S.name = res.contact.name; }
+        if (res.contact && res.contact.bestLevel && rank(res.contact.bestLevel) > rank(S.bestLevel)) S.bestLevel = res.contact.bestLevel;
         saveSession();
         paintDetails();
         if (otpOn()) return API.call('otp_send', { leadId: S.lead.id, leadKey: S.lead.key }).then(function (otp) { return { otp: otp }; });
@@ -910,6 +1010,7 @@
         if (out.otp) { S.otp = out.otp; openOtp(); return; }
         var res = out.cert;
         S.certificate = Object.assign({}, res.certificate, { emailed: res.emailed, masked: res.masked });
+        if (S.certificate.level && rank(S.certificate.level) > rank(S.bestLevel)) S.bestLevel = S.certificate.level;
         saveSession();
         showCertificate(true);
       })
@@ -922,7 +1023,7 @@
         toast(errText(err));
       });
   });
-  $('btnBackDone').addEventListener('click', showDone);
+  $('btnBackDone').addEventListener('click', backToScore);
 
   /* ============================== 9. OTP ============================== */
   var resendTimer = null;
@@ -991,43 +1092,110 @@
   });
   $('btnChangeDetails').addEventListener('click', function () { clearInterval(resendTimer); openConfirm(); });
 
-  /* =========================== 10. CERTIFICATE =========================== */
-  var finalPreview = null;
+  /* ===================== 10. REWARD REVEAL + CERTIFICATE ===================== */
+  var finalPreview = null, revealTimer = null;
+  function topReward(l) { var list = rewardsUpTo(l); return list[list.length - 1] || null; }
+
+  function openReveal(level, done) {
+    var r = topReward(level), rv = $('reveal');
+    if (!r) { done(); return; }
+    $('revealKicker').textContent = LABEL[level].toLowerCase() + ' level cleared · reward unlocked';
+    $('revealTitle').textContent = r.title;
+    $('revealFor').textContent = 'Yours with admission to ' + r.for.replace(/^./, function (c) { return c.toLowerCase(); }) + '*';
+    CQRewards.render($('revealArt'), level, { parallax: true });
+    rv.classList.remove('is-settling');
+    rv.classList.add('is-open');
+    rv.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('is-revealing');
+    setTimeout(function () { confetti($('revealConfetti'), 70); }, 350);
+    setTimeout(function () { try { $('btnRevealNext').focus({ preventScroll: true }); } catch (e) {} }, 1400);
+    var closed = false;
+    function close() {
+      if (closed) return; closed = true;
+      clearTimeout(revealTimer);
+      rv.classList.add('is-settling');
+      setTimeout(function () {
+        rv.classList.remove('is-open', 'is-settling');
+        rv.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('is-revealing');
+        done();
+      }, 650);
+    }
+    $('btnRevealNext').onclick = close;
+    revealTimer = setTimeout(close, 7000);
+  }
+
   function showCertificate(fresh) {
-    var cert = S.certificate;
+    var cert = S.certificate, level = cert.level || '';
+    if (fresh && level) { openReveal(level, function () { paintCertificate(true); }); paintCertificate(false); return; }
+    paintCertificate(fresh);
+  }
+
+  function paintCertificate(drop) {
+    var cert = S.certificate, level = cert.level || '';
     var nm = cert.name.split(' ')[0];
-    $('certTitle').textContent = 'Congratulations, ' + nm + '!';
-    $('certSub').textContent = 'Your ZICA Creative Quest certificate is ready.';
+    $('certKicker').textContent = level ? 'render complete · ' + LABEL[level].toLowerCase() + ' level' : 'render complete';
+    $('certTitle').textContent = (level ? 'Congratulations, ' : 'Well played, ') + nm + '!';
+    $('certSub').textContent = level
+      ? 'You cleared the ' + LABEL[level] + ' level. Download your certificate and bring it to ZICA Pune · Kothrud to claim your reward.'
+      : 'Your certificate is ready. Clear any level to unlock a reward — you can try again anytime.';
     $('certFinal').innerHTML = '';
     finalPreview = CQCert.render($('certFinal'), cert, C.cert || {});
-    var pdf = $('btnPdf');
-    if (cert.pdfUrl) {
-      pdf.href = cert.pdfUrl;
-      pdf.hidden = false;
-    } else {
-      pdf.hidden = true; // demo mode: no server, no PDF
+
+    // Reward card
+    var card = $('rewardCard');
+    card.hidden = !level;
+    if (level) {
+      var list = rewardsUpTo(level), top = list[list.length - 1];
+      CQRewards.render($('rcardArt'), level, { small: true });
+      $('rcardTag').textContent = list.length > 1 ? 'rewards unlocked · pick by programme' : 'reward unlocked';
+      $('rcardTitle').textContent = top.title;
+      $('rcardList').innerHTML = list.slice().reverse().map(function (r) {
+        return '<li><strong>' + esc(r.title) + '</strong><span>with ' + esc(r.for) + '</span></li>';
+      }).join('');
+      card.classList.remove('is-dropping');
+      if (drop && !reduceMotion) { void card.offsetWidth; card.classList.add('is-dropping'); }
     }
-    var page = $('btnCertPage');
-    page.href = cert.pageUrl || '#';
-    page.hidden = !cert.pageUrl;
-    var l2 = $('btnLessons2');
-    l2.hidden = !S.landingUrl;
-    if (S.landingUrl) l2.href = S.landingUrl;
+    $('claimBox').hidden = !level;
+    $('claimTerms').textContent = '* ' + ((C.cert && C.cert.terms) || (CFG.DEFAULTS.cert || {}).terms || '');
+
+    var pdf = $('btnPdf'), pr = $('btnPrint');
+    if (cert.pdfUrl) { pdf.href = cert.pdfUrl; pr.href = cert.pdfUrl + '&view=1'; pdf.hidden = false; pr.hidden = false; }
+    else { pdf.hidden = true; pr.hidden = true; }
+
+    var wa = $('btnWa'), num = String(C.claimWhatsapp || '').replace(/\D/g, '');
+    wa.hidden = !(num && level);
+    if (num && level) {
+      var t = 'Hi ZICA Pune, I\'m ' + cert.name + '. I cleared the ' + LABEL[level] + ' level of the Creative Quest (certificate ' + cert.id + '). I\'d like to know about the "' + topReward(level).title + '" offer and your courses.';
+      wa.href = 'https://wa.me/' + num + '?text=' + encodeURIComponent(t);
+    }
+    var ex = $('btnExplore');
+    ex.hidden = !C.siteHomeUrl;
+    if (C.siteHomeUrl) ex.href = C.siteHomeUrl;
+
+    var nx = level ? nextLevel(level) : 'basic', up = $('btnNextLevel');
+    up.hidden = !nx;
+    up.textContent = level ? 'Go for ' + LABEL[nx] + ' — Unlock a Bigger Reward' : 'Try a Level Again to Unlock a Reward';
+    up.onclick = function () { if (level) startLevel(nx); else showLevel(); };
 
     var note;
-    if (API.mode === 'demo') note = 'Demo mode: connect Supabase to create the downloadable PDF and email it.';
-    else if (cert.emailed) note = 'We\'ve also emailed the download link to ' + esc(cert.masked || 'your inbox') + '.';
-    else note = 'Save your PDF now — the email copy isn\'t switched on yet.';
+    if (API.mode === 'demo') note = 'Demo mode: connect Supabase to create the downloadable PDF.';
+    else if (cert.emailed) note = 'We\'ve also emailed your certificate link to ' + esc(cert.masked || 'your inbox') + '.';
+    else note = 'Save the PDF now — keep it on your phone or print it for your visit.';
     $('certNote').innerHTML = note;
-    show('certificate', 'certTitle');
-    if (fresh) setTimeout(function () { var c = document.createElement('div'); c.className = 'confetti confetti--wide'; document.querySelector('.certdone__head').appendChild(c); confetti(c); setTimeout(function () { c.remove(); }, 1800); }, 200);
+    if (current !== 'certificate') show('certificate', 'certTitle');
   }
   $('btnShare').addEventListener('click', function () {
     var cert = S.certificate || {};
     var url = String(cert.pageUrl || location.href).replace(/&k=[^&]+/, '');
-    var data = { title: 'My ZICA Creative Quest certificate', text: 'I just completed the ZICA Creative Quest! Try it yourself:', url: url };
+    var data = { title: 'My ZICA Creative Quest certificate', text: 'I just cleared the ZICA Creative Quest! Try it yourself:', url: url };
     if (navigator.share) { navigator.share(data).catch(function () {}); return; }
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Link copied — paste it anywhere to share.'); });
+  });
+  // Close: back to the main ZICA Pune website when it's set, otherwise to the start.
+  $('btnClose').addEventListener('click', function () {
+    if (C.siteHomeUrl) { try { window.top.location.href = C.siteHomeUrl; } catch (e) { location.href = C.siteHomeUrl; } return; }
+    show('welcome');
   });
 
   /* =============================== init =============================== */
@@ -1037,8 +1205,12 @@
   try { applyBranding(); } catch (e) { if (window.console) console.error(e); }
   S.lead = recall('lead');
   S.contact = recall('contact');
-  S.landingUrl = recall('landing') || '';
   S.certificate = recall('cert');
+  S.profile = recall('profile');
+  S.bestLevel = recall('best') || '';
+  S.finished = recall('finished') || [];
+  S.tries = recall('tries') || {};
+  if (S.profile) S.name = S.profile.name || '';
   S.google = recall('google');
   if (S.google && googleExpired()) { S.google = null; store('google', null); }
   handleAuthReturn();

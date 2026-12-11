@@ -804,6 +804,172 @@ var CQVisuals = (function () {
       '<g class="v-playhead"><line x1="80" y1="40" x2="80" y2="218" stroke="' + SEL + '" stroke-width="2"/><polygon points="72,40 88,40 80,50" fill="' + SEL + '"/></g>');
   };
 
+
+  /* ================================================================ v4 — new questions */
+
+  /* K01 — colour mixing: blue + yellow blobs flowing into a "?" swatch */
+  V.mix = function () {
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/>' +
+      '<g class="v-mixL"><path d="M70 120c0-36 26-58 54-58s50 26 44 58-30 50-56 48-42-12-42-48z" fill="#2f6fe8"/></g>' +
+      '<g class="v-mixR"><path d="M232 120c0-36 26-58 54-58s50 26 44 58-30 50-56 48-42-12-42-48z" fill="#ffd23a"/></g>' +
+      '<text x="200" y="132" text-anchor="middle" font-size="40" font-weight="800" fill="' + TXT + '">+</text>' +
+      label(120, 214, 'BLUE', MUTE) + label(282, 214, 'YELLOW', MUTE) +
+      '<rect x="168" y="20" width="64" height="40" rx="8" fill="' + P2 + '" stroke="' + SEL + '" stroke-width="2" class="v-pulse-soft"/>' +
+      '<text x="200" y="48" text-anchor="middle" font-size="22" font-weight="800" fill="' + SEL + '">?</text>');
+  };
+
+  /* K02 — still life: vase, apple, pear on a table */
+  V.still = function () {
+    var g = id('s');
+    return wrap('<defs>' + radial(g, [[0, '#ffcf8a'], [1, '#b8611a']]) + '</defs><rect width="400" height="240" fill="' + INK + '"/>' +
+      '<rect x="0" y="168" width="400" height="72" fill="' + P2 + '"/><line x1="0" y1="168" x2="400" y2="168" stroke="' + LINE + '"/>' +
+      '<path d="M170 168c-26-10-30-46-14-70 6-9 6-18 2-26h44c-4 8-4 17 2 26 16 24 12 60-14 70z" fill="url(#' + g + ')"/>' +
+      '<rect x="160" y="64" width="44" height="10" rx="4" fill="#d9883a"/>' +
+      '<circle cx="250" cy="150" r="20" fill="#e2453c"/><path d="M250 130q4-10 12-12" stroke="#7ddc5a" stroke-width="3" fill="none"/>' +
+      '<path d="M296 168c-16 0-22-14-16-26s4-22 12-26 14 8 14 20 6 32-10 32z" fill="#b6d64a"/>' +
+      '<ellipse cx="200" cy="172" rx="60" ry="5" fill="#000" opacity=".35"/>' +
+      '<g stroke="' + KEY + '" stroke-opacity=".5" stroke-dasharray="3 5"><line x1="40" y1="30" x2="40" y2="200"/><line x1="360" y1="30" x2="360" y2="200"/></g>' + label(200, 222, 'drawn from life', MUTE));
+  };
+
+  /* K03 — flipbook: stacked pages, figure jumping frame by frame */
+  V.flipbook = function () {
+    var out = '<rect width="400" height="240" fill="' + INK + '"/>';
+    for (var i = 4; i >= 1; i--) out += '<rect x="' + (110 + i * 6) + '" y="' + (30 + i * 4) + '" width="180" height="170" rx="6" fill="' + (i % 2 ? P3 : P2) + '" stroke="' + LINE + '"/>';
+    out += '<rect x="110" y="30" width="180" height="170" rx="6" fill="#f3efe6"/>';
+    [[0, 0], [1, -18], [2, -34], [3, -18]].forEach(function (f) {
+      var y = 150 + f[1];
+      out += '<g class="v-flip v-flip' + f[0] + '"><circle cx="200" cy="' + (y - 38) + '" r="11" fill="#14112a"/><path d="M200 ' + (y - 26) + 'v26M200 ' + y + 'l-14 18M200 ' + y + 'l14 18M186 ' + (y - 16) + 'h28" stroke="#14112a" stroke-width="5" stroke-linecap="round" fill="none"/></g>';
+    });
+    out += '<line x1="150" y1="186" x2="250" y2="186" stroke="#14112a" stroke-opacity=".3" stroke-width="2"/>' + label(300, 218, 'frame ▸▸', KEY, 'end');
+    return wrap(out);
+  };
+
+  /* K04 — phone with four app icons */
+  V.icons = function () {
+    function tile(x, letter, icon) {
+      return '<rect x="' + x + '" y="92" width="56" height="56" rx="14" fill="' + P3 + '" stroke="' + LINE + '"/>' +
+        '<g transform="translate(' + (x + 28) + ' 120)" fill="none" stroke="' + TXT + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' + icon + '</g>' + label(x + 28, 170, letter, KEY);
+    }
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/><rect x="62" y="22" width="276" height="196" rx="26" fill="' + P2 + '" stroke="' + LINE + '" stroke-width="2"/>' +
+      '<rect x="170" y="32" width="60" height="6" rx="3" fill="' + LINE + '"/>' +
+      tile(78, 'gear', '<circle r="6"/><path d="M0-14v5M0 9v5M-14 0h5M9 0h5M-10-10l3.5 3.5M6.5 6.5L10 10M10-10l-3.5 3.5M-6.5 6.5L-10 10"/>') +
+      tile(142, 'bell', '<path d="M-9 6h18l-3-4v-7a6 6 0 00-12 0v7z"/><path d="M-2 10h4"/>') +
+      tile(206, 'magnifier', '<circle cx="-3" cy="-3" r="8"/><path d="M3 3l8 8"/>') +
+      tile(270, 'house', '<path d="M-12 0L0-11 12 0"/><path d="M-8-3v13h16V-3"/>'));
+  };
+
+  /* K08 — camera on a tripod */
+  V.tripod = function () {
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/>' + floor(180) +
+      '<g stroke="#8d93a8" stroke-width="5" stroke-linecap="round"><line x1="200" y1="118" x2="150" y2="214"/><line x1="200" y1="118" x2="250" y2="214"/><line x1="200" y1="118" x2="200" y2="220"/></g>' +
+      '<rect x="190" y="104" width="20" height="16" fill="#5f6579"/>' +
+      '<rect x="150" y="56" width="100" height="52" rx="8" fill="' + P3 + '" stroke="' + LINE + '" stroke-width="2"/>' +
+      '<circle cx="200" cy="82" r="18" fill="#08090c" stroke="' + ACT + '" stroke-width="3"/><circle cx="200" cy="82" r="7" fill="#1b2a4a"/>' +
+      '<rect x="160" y="48" width="26" height="10" rx="3" fill="' + LINE + '"/><circle cx="236" cy="66" r="4" fill="' + NO + '" class="v-pulse-soft"/>');
+  };
+
+  /* I02 — app wireframe */
+  V.wireframe = function () {
+    var s = '#8d93a8';
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/><rect x="128" y="12" width="144" height="216" rx="18" fill="' + P2 + '" stroke="' + LINE + '" stroke-width="2"/>' +
+      '<g fill="none" stroke="' + s + '" stroke-width="1.6" stroke-dasharray="4 3"><rect x="142" y="34" width="116" height="16" rx="3"/><rect x="142" y="60" width="116" height="62" rx="4"/>' +
+      '<path d="M142 60l116 62M258 60l-116 62"/><rect x="142" y="132" width="54" height="40" rx="4"/><rect x="204" y="132" width="54" height="40" rx="4"/><rect x="142" y="182" width="116" height="14" rx="7"/></g>' +
+      '<rect x="142" y="182" width="116" height="14" rx="7" fill="' + KEY + '" fill-opacity=".25" class="v-pulse-soft"/>' +
+      label(70, 70, 'header', MUTE) + label(70, 96, 'image', MUTE) + label(70, 154, 'cards', MUTE) + label(70, 194, 'button', KEY));
+  };
+
+  /* I03 — stippled ball */
+  V.stipple = function () {
+    var dots = '', seed = 3;
+    for (var i = 0; i < 900; i++) {
+      seed = (seed * 9301 + 49297) % 233280; var a = seed / 233280 * Math.PI * 2;
+      seed = (seed * 9301 + 49297) % 233280; var r = Math.sqrt(seed / 233280) * 70;
+      var x = 200 + Math.cos(a) * r, y = 120 + Math.sin(a) * r;
+      var shade = ((x - 170) + (y - 90)) / 140; // darker towards bottom-right
+      seed = (seed * 9301 + 49297) % 233280;
+      if (seed / 233280 < Math.max(0.05, shade)) dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="1.6"/>';
+    }
+    return wrap('<rect width="400" height="240" fill="#f3efe6"/><circle cx="200" cy="120" r="70" fill="none" stroke="#14112a" stroke-opacity=".25"/><g fill="#14112a">' + dots + '</g>' +
+      '<ellipse cx="214" cy="200" rx="60" ry="8" fill="#14112a" opacity=".15"/>' + label(370, 226, 'dots only', '#6b6f7c', 'end'));
+  };
+
+  /* I04 — CMYK ink circles */
+  V.cmyk = function () {
+    return wrap('<rect width="400" height="240" fill="#f7f5f0"/><g style="mix-blend-mode:multiply"><circle cx="170" cy="100" r="54" fill="#00aeef"/><circle cx="230" cy="100" r="54" fill="#ec008c"/><circle cx="200" cy="150" r="54" fill="#fff200"/></g>' +
+      '<rect x="300" y="170" width="44" height="44" rx="6" fill="#111"/>' + label(322, 230, 'K', '#111') + label(120, 230, 'printing press inks', '#6b6f7c', 'start'));
+  };
+
+  /* I06 — golden hour landscape */
+  V.golden = function () {
+    var g = id('g');
+    return wrap('<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a5e"/><stop offset=".55" stop-color="#ff9a3c"/><stop offset="1" stop-color="#ffd27a"/></linearGradient></defs>' +
+      '<rect width="400" height="240" fill="url(#' + g + ')"/><circle cx="270" cy="160" r="30" fill="#fff1c1" class="v-pulse-soft"/>' +
+      '<path d="M0 170q60-30 120-8t130-4 150 12v70H0z" fill="#3a2234"/><path d="M0 196q90-22 190 0t210-6v50H0z" fill="#22141f"/>' +
+      '<path d="M90 190l-60 30" stroke="#22141f" stroke-width="2"/>' + label(20, 24, 'sun low on the horizon', '#fff1c1', 'start'));
+  };
+
+  /* P01 — proximity: dots in three groups */
+  V.proximity = function () {
+    var out = '<rect width="400" height="240" fill="' + INK + '"/>';
+    [[60, ACT], [170, KEY], [280, SEL]].forEach(function (g) {
+      for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) out += '<circle cx="' + (g[0] + c * 22) + '" cy="' + (88 + r * 22) + '" r="7" fill="' + g[1] + '"/>';
+    });
+    return wrap(out + label(200, 200, 'same dots · three groups', MUTE));
+  };
+
+  /* P02 — leading */
+  V.leading = function () {
+    var out = '<rect width="400" height="240" fill="#f3efe6"/>';
+    [50, 96, 142].forEach(function (y, i) { out += '<text x="60" y="' + y + '" font-size="26" font-weight="700" fill="#14112a">' + ['Design is how', 'it works, not just', 'how it looks.'][i] + '</text>'; });
+    out += '<rect x="56" y="56" width="300" height="22" fill="' + SEL + '" fill-opacity=".25" class="v-pulse-soft"/><path d="M370 52v28M364 58l6-6 6 6M364 74l6 6 6-6" stroke="' + SEL + '" stroke-width="2" fill="none"/>';
+    return wrap(out + label(200, 200, 'the gap between the lines', '#6b6f7c'));
+  };
+
+  /* P04 — normal map swatch */
+  V.normal = function () {
+    var out = '<rect width="400" height="240" fill="' + INK + '"/><rect x="60" y="40" width="160" height="160" rx="6" fill="#8080ff"/>';
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
+      var x = 80 + c * 40, y = 60 + r * 40;
+      out += '<circle cx="' + x + '" cy="' + y + '" r="14" fill="#a7a0ff"/><path d="M' + (x - 14) + ' ' + y + 'a14 14 0 0 0 28 0" fill="#6f7cf0"/>';
+    }
+    out += '<circle cx="300" cy="120" r="62" fill="#5f6579"/>';
+    for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) out += '<circle cx="' + (262 + i * 25) + '" cy="' + (82 + j * 25) + '" r="7" fill="#7a8195"/><circle cx="' + (260 + i * 25) + '" cy="' + (80 + j * 25) + '" r="3" fill="#a9aec2"/>';
+    return wrap(out + label(140, 222, 'texture', MUTE) + label(300, 222, 'looks bumpy · still low-poly', MUTE));
+  };
+
+  /* P06 — 180-degree rule, top view */
+  V.line180 = function () {
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/><rect x="0" y="120" width="400" height="120" fill="' + ACT + '" fill-opacity=".05"/>' +
+      '<line x1="40" y1="120" x2="360" y2="120" stroke="' + SEL + '" stroke-width="2" stroke-dasharray="8 6"/>' +
+      '<circle cx="140" cy="120" r="18" fill="' + KEY + '"/><circle cx="260" cy="120" r="18" fill="' + ACT + '"/>' + label(140, 125, 'A', INK) + label(260, 125, 'B', INK) +
+      '<g fill="' + P3 + '" stroke="' + TXT + '" stroke-width="1.5"><path d="M160 200h30v20h-30zM190 205l12-6v22l-12-6z"/><path d="M220 200h30v20h-30zM250 205l12-6v22l-12-6z"/></g>' +
+      '<path d="M100 40l14 14M114 40l-14 14" stroke="' + NO + '" stroke-width="3"/><g fill="' + P3 + '" stroke="' + NO + '" stroke-opacity=".6"><path d="M120 30h30v20h-30z"/></g>' + label(300, 40, 'keep cameras on one side', MUTE));
+  };
+
+  /* P07 — alpha cut-out over checkerboard */
+  V.alpha = function () {
+    var out = '<rect width="400" height="240" fill="' + INK + '"/>', c = 0;
+    for (var y = 30; y < 210; y += 20) for (var x = 100; x < 300; x += 20) out += '<rect x="' + x + '" y="' + y + '" width="20" height="20" fill="' + ((((x - 100) / 20 + (y - 30) / 20) % 2) ? '#c9ccd6' : '#f3f4f7') + '"/>';
+    out += '<path d="M200 50l20 44 48 6-35 33 9 47-42-23-42 23 9-47-35-33 48-6z" fill="' + SEL + '"/>';
+    return wrap(out + label(200, 230, 'see-through background', MUTE));
+  };
+
+  /* P08 — chiaroscuro */
+  V.chiaro = function () {
+    var g = id('c');
+    return wrap('<defs>' + radial(g, [[0, '#fff3dc'], [.35, '#c98a4a'], [.7, '#2a1a10'], [1, '#050404']], .3, .28) + '</defs><rect width="400" height="240" fill="#050404"/>' +
+      '<circle cx="200" cy="120" r="80" fill="url(#' + g + ')"/><path d="M40 0l120 90" stroke="#fff3dc" stroke-opacity=".08" stroke-width="60"/>' + label(370, 226, 'light vs dark', '#6b5a48', 'end'));
+  };
+
+  /* P09 — visual hierarchy card */
+  V.hierarchy = function () {
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/><rect x="90" y="24" width="220" height="192" rx="12" fill="' + P2 + '" stroke="' + LINE + '"/>' +
+      '<text x="110" y="78" font-size="34" font-weight="800" fill="' + TXT + '">SALE 50%</text>' +
+      '<rect x="110" y="96" width="150" height="8" rx="4" fill="#5f6579"/><rect x="110" y="112" width="170" height="6" rx="3" fill="#3a3f55"/><rect x="110" y="124" width="140" height="6" rx="3" fill="#3a3f55"/>' +
+      '<rect x="110" y="160" width="120" height="34" rx="10" fill="' + KEY + '"/>' + label(170, 182, 'BUY NOW', INK) +
+      '<g fill="' + SEL + '"><circle cx="82" cy="66" r="10"/><circle cx="82" cy="177" r="10"/></g>' + label(82, 70, '1', INK) + label(82, 181, '2', INK));
+  };
+
   /* ---- Built-in "final render" medal for the score screen ---- */
   function trophy() {
     var g = id('t');

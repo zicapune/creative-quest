@@ -1,0 +1,67 @@
+-- =====================================================================
+-- Creative Quest v4: 3 levels (Basic / Intermediate / Pro), 10 random
+-- questions per attempt, education at the start, rewards on certificates.
+-- Additive only: nothing is dropped or renamed.
+-- =====================================================================
+alter table public.questions    add column if not exists level text not null default '';
+alter table public.attempts     add column if not exists level text not null default '';
+alter table public.leads        add column if not exists education  text not null default '';
+alter table public.leads        add column if not exists best_level text not null default '';
+alter table public.certificates add column if not exists level text not null default '';
+
+-- Existing 50 questions sorted into levels
+update public.questions set level = 'basic' where id in
+  ('A01','A02','A04','A05','A07','A13','A14','A15','A18','B08','B09','B11','B18','B23','B24','B25');
+update public.questions set level = 'intermediate' where id in
+  ('A03','A06','A08','A09','A10','A11','A12','A16','A17','A19','A21','A22','A25','B03','B05','B06','B10','B12','B15','B17','B20','B21','B22');
+update public.questions set level = 'pro' where id in
+  ('A20','A23','A24','B01','B02','B04','B07','B13','B14','B16','B19');
+
+-- New questions: fine arts, UI/UX, graphic design, motion, photography …
+insert into public.questions (id, sort, active, category, type, topic, question, option_a, option_b, option_c, option_d, correct, explanation, asset, asset_alt, set_name, level) values
+('K01', 101, true, 'Fine Arts', 'image', 'Colour mixing', 'Mix blue paint with yellow paint. What colour do you get?', 'Purple', 'Green', 'Orange', 'Brown', 'B', 'Blue + yellow = green. Mixing colours is the very first skill every painter and digital artist learns.', 'svg:mix', 'A blue and a yellow paint blob mixing', 'C', 'basic'),
+('K02', 102, true, 'Fine Arts', 'image', 'Still life', 'An artist draws a fruit bowl and a vase kept on a table in front of them. What is this kind of drawing called?', 'A portrait', 'A landscape', 'A still life', 'A comic strip', 'C', 'Drawing objects that stay still — fruit, bottles, vases — is called still life. It trains your eye for shape, light and shadow.', 'svg:still', 'A vase and fruit on a table', 'C', 'basic'),
+('K03', 103, true, 'Animation Basics', 'animation', 'Flipbook', 'Flip these pages fast and the drawing seems to move. Why?', 'The pages are magnetic', 'Your eyes blend quickly changing pictures into motion', 'The ink slides on the paper', 'It only works with colour pencils', 'B', 'That is the secret of all animation: many pictures shown quickly — usually 12 to 24 every second — look like movement.', 'svg:flipbook', 'A flipbook with a jumping figure', 'C', 'basic'),
+('K04', 104, true, 'UI / UX Design', 'image', 'Icons', 'On most phone apps, which icon takes you to the Home screen?', 'The gear', 'The bell', 'The magnifying glass', 'The house', 'D', 'UI designers use familiar icons so people instantly know what each button does. The house means Home almost everywhere.', 'svg:icons', 'Four app icons: gear, bell, magnifying glass, house', 'C', 'basic'),
+('K05', 105, true, 'Graphic Design', 'concept', 'Logos', 'A small symbol a company uses everywhere — on its app, shop and products — is called its…', 'Logo', 'Watermark', 'Emoji', 'Signature', 'A', 'Designing logos is a big part of graphic design: a good logo is simple, memorable and works at any size.', '', '', 'C', 'basic'),
+('K06', 106, true, 'Gaming', 'concept', 'Game design', 'Who decides the rules, levels and challenges in a video game?', 'A sound engineer', 'A game designer', 'A film editor', 'A printer operator', 'B', 'Game designers plan how a game plays — its rules, levels and rewards — while artists and programmers bring it to life.', '', '', 'C', 'basic'),
+('K07', 107, true, 'VFX & Compositing', 'concept', 'CGI', 'In movies, fire-breathing dragons and exploding spaceships are mostly made with…', 'Paper cut-outs', 'Painted walls', 'Computer graphics (VFX)', 'Real dragons', 'C', 'VFX artists create creatures, explosions and whole worlds on computers and blend them with real footage.', '', '', 'C', 'basic'),
+('K08', 108, true, 'Film & Photography', 'image', 'Tripod', 'A photographer wants the camera to stay perfectly still. What do they put it on?', 'A tripod', 'A skateboard', 'A trampoline', 'A spinning chair', 'A', 'A tripod keeps the camera steady for sharp photos, smooth videos and time-lapses.', 'svg:tripod', 'A camera standing on a tripod', 'C', 'basic'),
+('K09', 109, true, 'UI / UX Design', 'concept', 'Usability', 'Why do app designers make buttons big and easy to tap?', 'To use more battery', 'To hide the text', 'Small buttons are not allowed', 'So everyone can use the app easily', 'D', 'That is UX — user experience: designing apps so they feel easy and comfortable for everyone.', '', '', 'C', 'basic'),
+('K10', 110, true, 'Colour', 'concept', 'Primary colours', 'Which of these is a primary colour of paint — one you can''t make by mixing other colours?', 'Green', 'Red', 'Purple', 'Orange', 'B', 'Red, yellow and blue are the traditional primary colours. Mix them and you get every other colour.', '', '', 'C', 'basic'),
+('K11', 111, true, 'Fine Arts', 'image', 'Shading', 'Light falls on this ball from the top left. Which side should you shade darker?', 'The bottom right', 'The top left', 'Neither — keep it flat', 'All sides equally', 'A', 'The side facing away from the light gets the shadow. Shading is what makes a flat circle look like a 3D ball.', 'svg:light', 'A ball lit from the top left with a shadow', 'C', 'basic'),
+('I01', 201, true, 'UI / UX Design', 'concept', 'UX', 'In app and web design, what does "UX" stand for?', 'Ultra Export', 'Unique X-ray', 'User Experience', 'Universal Extension', 'C', 'UX (user experience) is about how easy and pleasant a product feels; UI (user interface) is how it looks.', '', '', 'C', 'intermediate'),
+('I02', 202, true, 'UI / UX Design', 'image', 'Wireframe', 'Before adding colours and images, designers plan an app screen with simple boxes like this. What is it called?', 'A wireframe', 'A render', 'A rig', 'A texture', 'A', 'Wireframes map out layout and flow first, so the team can fix structure before spending time on visuals.', 'svg:wireframe', 'A simple boxy layout of a phone app screen', 'C', 'intermediate'),
+('I03', 203, true, 'Fine Arts', 'image', 'Stippling', 'This ball is shaded using only tiny dots. What is this technique called?', 'Hatching', 'Smudging', 'Glazing', 'Stippling', 'D', 'Stippling builds light and shadow with dots — more dots, darker tone. Hatching uses lines instead.', 'svg:stipple', 'A ball shaded with dots', 'C', 'intermediate'),
+('I04', 204, true, 'Graphic Design', 'image', 'CMYK', 'Designs sent to a printing press usually use which colour mode?', 'RGB', 'CMYK', 'HDR', 'MP4', 'B', 'Printers mix cyan, magenta, yellow and black (K) inks. Screens use RGB light instead.', 'svg:cmyk', 'Overlapping cyan, magenta, yellow and black circles', 'C', 'intermediate'),
+('I05', 205, true, 'Motion Graphics', 'concept', 'Motion graphics', 'Animated titles, logos and shapes in ads and YouTube intros are called…', 'Stop motion', 'Rotoscoping', 'Motion graphics', 'Claymation', 'C', 'Motion graphics designers animate text, shapes and logos — a huge field in advertising, TV and social media.', '', '', 'C', 'intermediate'),
+('I06', 206, true, 'Film & Photography', 'image', 'Golden hour', 'Photographers love the soft, warm light just after sunrise and before sunset. What is it called?', 'Golden hour', 'Blue screen', 'High noon', 'Flash time', 'A', 'During golden hour the sun is low, so light is softer, warmer and makes long, flattering shadows.', 'svg:golden', 'A low sun over hills with warm light', 'C', 'intermediate'),
+('P01', 301, true, 'UI / UX Design', 'image', 'Proximity', 'Designers place related items close together so they read as one group. Which design principle is this?', 'Contrast', 'Repetition', 'Proximity', 'Symmetry', 'C', 'Proximity (a Gestalt principle): things that sit close together are seen as related, so layouts feel organised.', 'svg:proximity', 'Dots arranged in three clear groups', 'C', 'pro'),
+('P02', 302, true, 'Typography', 'image', 'Leading', 'The vertical space between lines of text is called…', 'Leading', 'Kerning', 'Tracking', 'Baseline', 'A', 'Leading (rhymes with "wedding") comes from strips of lead that printers placed between lines of metal type.', 'svg:leading', 'Lines of text with the gap between them highlighted', 'C', 'pro'),
+('P03', 303, true, 'VFX & Compositing', 'concept', 'HDRI', 'To light a CG object so it matches a real location, artists often use a 360° high-dynamic-range photo of that place. What is it called?', 'A LUT', 'A matte painting', 'A proxy', 'An HDRI', 'D', 'An HDRI captures the real light of a location in every direction, so CG objects pick up matching light and reflections.', '', '', 'C', 'pro'),
+('P04', 304, true, '3D Basics', 'image', 'Normal map', 'A purple-blue texture like this fakes small bumps and dents without adding polygons. What is it?', 'An alpha map', 'A normal map', 'A UV grid', 'A lightmap', 'B', 'Normal maps bend the lighting on a surface to fake detail — essential for games, where polygon counts must stay low.', 'svg:normal', 'A purple-blue bumpy texture swatch', 'C', 'pro'),
+('P05', 305, true, 'Animation Principles', 'concept', 'Breakdown', 'Between two key poses, the animator adds the pose that shows HOW the move happens. What is it called?', 'A cycle', 'A turnaround', 'A breakdown pose', 'A storyboard', 'C', 'Keys say what happens, breakdowns say how. Inbetweens then fill the gaps.', '', '', 'C', 'pro'),
+('P06', 306, true, 'Film Language', 'image', '180-degree rule', 'Keeping the camera on one side of an imaginary line between two actors, so they don''t seem to swap sides, is called the…', '180-degree rule', 'Rule of thirds', 'Dutch angle', 'Golden ratio', 'A', 'Cross the line and the actors appear to flip positions between shots, which confuses the audience.', 'svg:line180', 'Top view of two actors, a line between them and two cameras on one side', 'C', 'pro'),
+('P07', 307, true, 'VFX & Compositing', 'image', 'Alpha channel', 'In a PNG or EXR image, which channel stores transparency?', 'Red', 'Luma', 'Depth', 'Alpha', 'D', 'The alpha channel stores how see-through each pixel is — the key to cutting out and layering elements.', 'svg:alpha', 'A shape cut out over a checkerboard', 'C', 'pro'),
+('P08', 308, true, 'Fine Arts', 'image', 'Chiaroscuro', 'Strong contrast between light and dark, used by painters like Caravaggio for drama, is called…', 'Pointillism', 'Chiaroscuro', 'Impasto', 'Fresco', 'B', 'Chiaroscuro (Italian for "light-dark") is still used today in film lighting and digital painting.', 'svg:chiaro', 'A dramatically lit sphere against darkness', 'C', 'pro'),
+('P09', 309, true, 'UI / UX Design', 'image', 'Visual hierarchy', 'Making the most important element the largest and boldest, so people see it first, is called…', 'Skeuomorphism', 'Visual hierarchy', 'Dithering', 'Kerning', 'B', 'Visual hierarchy guides the eye in order of importance — size, weight, colour and space all help.', 'svg:hierarchy', 'A card with a big headline and small text', 'C', 'pro')
+on conflict (id) do update set level = excluded.level, question = excluded.question, option_a = excluded.option_a, option_b = excluded.option_b,
+  option_c = excluded.option_c, option_d = excluded.option_d, correct = excluded.correct, explanation = excluded.explanation,
+  asset = excluded.asset, asset_alt = excluded.asset_alt, category = excluded.category, topic = excluded.topic, type = excluded.type, active = true;
+
+-- Settings (editable later from the Google Sheet → Settings tab)
+insert into public.settings (key, value, notes) values
+  ('total_questions', '10', 'Questions per attempt (picked at random from the chosen level)'),
+  ('pass_mark', '6', 'Correct answers needed to clear a level'),
+  ('cert_logo3_url', 'assets/img/zmedia.png', 'Branding partner logo on the certificate (blank = none)'),
+  ('claim_whatsapp', '', 'Institute WhatsApp number for the "Claim on WhatsApp" button, e.g. 919876543210 (blank = hidden)'),
+  ('site_home_url', '', 'Main website address: "Explore courses" link and where Close returns to (blank = hidden)'),
+  ('reward_basic', 'Free pen tablet', 'Reward unlocked by clearing Basic'),
+  ('reward_basic_for', '6-month to 1-year programmes', 'Programmes the Basic reward applies to'),
+  ('reward_intermediate', 'Free Gen AI add-on', 'Reward unlocked by clearing Intermediate'),
+  ('reward_intermediate_for', '1 to 2-year programmes', 'Programmes the Intermediate reward applies to'),
+  ('reward_pro', 'Gen AI add-on + 1-month studio internship', 'Reward unlocked by clearing Pro'),
+  ('reward_pro_for', '2 to 3-year programmes', 'Programmes the Pro reward applies to'),
+  ('reward_terms', 'Valid with admission to a ZICA Pune Kothrud programme of 6 months or more (not modular courses). The reward depends on the programme you join and is given as per the offer live on the ZICA Pune website on the day of admission. Early-bird offers apply to everyone.', 'Terms printed on screen and on the certificate')
+on conflict (key) do update set value = excluded.value, notes = excluded.notes
+  where public.settings.key in ('total_questions', 'pass_mark', 'cert_logo3_url') or public.settings.value = '';

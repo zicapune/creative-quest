@@ -4,8 +4,9 @@
 // One function, many actions. The browser POSTs { action, ... } here.
 //
 //   boot          public settings for the site
-//   start         new quiz attempt → public questions (no answers).
-//                 Attempt 1, 3, 5… get question set A; attempts 2, 4… get set B.
+//   register      name + mobile + education at the start (creates the lead early)
+//   start         new quiz attempt at a level (basic / intermediate / pro) →
+//                 total_questions random questions from that level's pool (no answers)
 //   answer        check ONE answer server-side (first answer is final)
 //   finish        score the attempt
 //   lead          save contact details (+ email/phone validation)
@@ -144,7 +145,7 @@ Deno.serve(async (req: Request) => {
 });
 
 const ACTIONS: Record<string, (b: Any) => Promise<unknown>> = {
-  boot: actBoot, start: actStart, answer: actAnswer, finish: actFinish,
+  boot: actBoot, register: actRegister, start: actStart, answer: actAnswer, finish: actFinish,
   lead: actLead, link: actLink, opened: actOpened,
   confirm: actConfirm, otp_send: actOtpSend, otp_verify: actOtpVerify, cert_issue: actCertIssue, cert: actCert,
   admin_export: actAdminExport, admin_push: actAdminPush
@@ -173,31 +174,52 @@ async function bank() {
   return bankCache;
 }
 
-function buildBank(c: Record<string, string>, input: Any[]) {
-  const limit = clampInt(c.total_questions, 1, 60, 25);
-  const rows = [...input].sort((a, b) => String(a.set_name).localeCompare(String(b.set_name)) || (a.sort - b.sort) || String(a.id).localeCompare(String(b.id)));
-  const sets: Record<string, Any[]> = {};
+function buildBank(_c: Record<string, string>, input: Any[]) {
+  const rows = [...input].sort((a, b) => (a.sort - b.sort) || String(a.id).localeCompare(String(b.id)));
+  const sets: Record<string, Any[]> = { basic: [], intermediate: [], pro: [] };
   const key: Record<string, Any> = {};
   for (const r of rows) {
     const options = [r.option_a, r.option_b, r.option_c, r.option_d].map((o: string) => String(o || '').trim()).filter(Boolean);
     const correct = 'ABCD'.indexOf(String(r.correct).toUpperCase());
     if (!r.question || options.length < 2 || correct < 0 || correct >= options.length) continue;
-    const set = String(r.set_name || 'A').trim().toUpperCase() || 'A';
-    sets[set] = sets[set] || [];
-    if (sets[set].length >= limit) continue;
+    const set = levelOf(r.level) || 'intermediate'; // a question without a level goes to Intermediate
     sets[set].push({ id: r.id, category: r.category, type: String(r.type || 'concept').toLowerCase(), text: r.question, options, asset: r.asset || '', assetAlt: r.asset_alt || '' });
     key[r.id] = { correct, correctText: options[correct], explanation: r.explanation, topic: r.topic || r.category, optionCount: options.length };
   }
   return { at: Date.now(), sets, key };
 }
 
-/** Odd attempts → set A, even attempts → set B (falls back to whichever set has questions). */
-function pickSet(sets: Record<string, Any[]>, attemptNo: number) {
-  const names = Object.keys(sets).filter((k) => sets[k].length).sort();
-  if (!names.length) return { name: '', list: [] as Any[] };
-  const wanted = attemptNo % 2 === 0 ? 'B' : 'A';
-  const name = sets[wanted]?.length ? wanted : names[(attemptNo - 1) % names.length];
-  return { name, list: sets[name] };
+// ---- Levels & rewards ----
+const LEVELS = ['basic', 'intermediate', 'pro'];
+const LEVEL_LABEL: Record<string, string> = { basic: 'Basic', intermediate: 'Intermediate', pro: 'Pro' };
+function levelOf(v: unknown) { const s = String(v || '').trim().toLowerCase(); return LEVELS.includes(s) ? s : ''; }
+function levelRank(v: unknown) { return LEVELS.indexOf(levelOf(v)); }
+function passMark(c: Record<string, string>) { return clampInt(c.pass_mark, 1, 60, 6); }
+const REWARD_DEF: Record<string, [string, string]> = {
+  basic: ['Free pen tablet', '6-month to 1-year programmes'],
+  intermediate: ['Free Gen AI add-on', '1 to 2-year programmes'],
+  pro: ['Gen AI add-on + 1-month studio internship', '2 to 3-year programmes']
+};
+const TERMS_DEF = 'Valid with admission to a ZICA Pune Kothrud programme of 6 months or more (not modular courses). The reward depends on the programme you join and is given as per the offer live on the ZICA Pune website on the day of admission. Early-bird offers apply to everyone.';
+function rewardList(c: Record<string, string>) {
+  return LEVELS.map((l) => ({ level: l, label: LEVEL_LABEL[l], title: c['reward_' + l] || REWARD_DEF[l][0], for: c['reward_' + l + '_for'] || REWARD_DEF[l][1] }));
+}
+/** Every reward up to (and including) the level cleared: a Pro achiever can claim any of them. */
+function rewardsUpTo(c: Record<string, string>, level: unknown) { return rewardList(c).slice(0, levelRank(level) + 1); }
+
+/** Fisher–Yates with crypto randomness. */
+function shuffle<T>(a: T[]): T[] {
+  const out = a.slice();
+  const r = crypto.getRandomValues(new Uint32Array(out.length || 1));
+  for (let i = out.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+/** Random questions from a level, avoiding ones this device has already seen when the pool allows. */
+function pickQuestions(pool: Any[], limit: number, seenIds: unknown) {
+  const seen = new Set(Array.isArray(seenIds) ? seenIds.slice(0, 300).map(String) : []);
+  const fresh = shuffle(pool.filter((q) => !seen.has(q.id)));
+  const old = shuffle(pool.filter((q) => seen.has(q.id)));
+  return fresh.concat(old).slice(0, limit);
 }
 
 /** tools/loadtest.mjs sends a token as `lt`; its rows are tagged and kept out of the Sheet.
@@ -262,7 +284,10 @@ async function actBoot() {
     otpChannel: otpChannelFor(c),
     otpEnabled: otpEnabled(c),
     googleLogin: truthy(c.google_login, true),
-    totalQuestions: clampInt(c.total_questions, 1, 60, 25)
+    totalQuestions: clampInt(c.total_questions, 1, 60, 10),
+    passMark: passMark(c),
+    claimWhatsapp: String(c.claim_whatsapp || '').replace(/\D/g, '').slice(0, 15),
+    siteHomeUrl: httpsOnly(c.site_home_url)
   };
 }
 
@@ -270,23 +295,60 @@ function certPublicConfig(c: Record<string, string>) {
   return {
     enabled: truthy(c.cert_enabled, true), title: c.cert_title, presented: c.cert_presented, body: c.cert_body,
     showScore: truthy(c.cert_show_score), theme: c.cert_theme === 'dark' ? 'dark' : 'light',
-    bgUrl: c.cert_bg_url, logoUrl: c.cert_logo_url, logo2Url: c.cert_logo2_url, signatureUrl: c.cert_signature_url,
-    signatoryName: c.signatory_name, signatoryTitle: c.signatory_title, instituteLine: c.cert_institute_line
+    bgUrl: c.cert_bg_url, logoUrl: c.cert_logo_url, logo2Url: c.cert_logo2_url, logo3Url: c.cert_logo3_url, signatureUrl: c.cert_signature_url,
+    signatoryName: c.signatory_name, signatoryTitle: c.signatory_title, instituteLine: c.cert_institute_line,
+    rewards: rewardList(c), terms: c.reward_terms || TERMS_DEF
   };
 }
 
+/** Step 1: name, mobile and education — saved straight away, so a lead is never lost. */
+async function actRegister(b: Any) {
+  if (String(b.website || '').trim()) return { ok: true, leadId: '', leadKey: '' }; // honeypot
+  const c = await cfg();
+  const errors: Record<string, string> = {};
+  const name = cleanName(b.name);
+  if (name.length < 2) errors.name = 'Please tell us your name.';
+  const phone = normalizePhone(b.phone);
+  if (!phone) errors.phone = PHONE_ERROR;
+  const education = cleanName(b.education).slice(0, 80);
+  if (!education) errors.education = 'Please choose your education.';
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const loadTest = isLoadTest(b);
+  const save = () => sql.begin(async (tx: Any) => {
+    let [lead] = await tx`select * from leads where phone = ${phone} for update`;
+    if (!lead) {
+      [lead] = await tx`insert into leads ${tx({
+        id: 'L-' + randomId(8), lead_key: randomId(24), name, email: '', phone, education,
+        src: loadTest ? 'loadtest' : token(b.src || 'direct', 60), campaign: token(b.campaign || c.campaign_name || '', 80),
+        name_original: name, email_original: '', phone_original: phone, email_status: 'Not verified'
+      })} returning *`;
+      return { lead, own: true };
+    }
+    const own = String(b.leadKey || '') === lead.lead_key;
+    if (lead.verified && !own) return { lead, own: false }; // a Google-verified entry stays with its owner
+    await tx`update leads set name = ${name}, education = ${education} where id = ${lead.id}`;
+    return { lead, own: true };
+  });
+  let r: Any;
+  try { r = await save(); } catch (e: Any) { if (e?.code !== '23505') throw e; r = await save(); }
+  if (!r.own) return { ok: true, leadId: '', leadKey: '', known: true };
+  return { ok: true, leadId: r.lead.id, leadKey: r.lead.lead_key };
+}
+
 async function actStart(b: Any) {
+  const c = await cfg();
   const { sets } = await bank();
+  const level = levelOf(b.level) || 'basic';
   const attemptNo = clampInt(b.attemptNo, 1, 99, 1);
-  const pick = pickSet(sets, attemptNo);
-  if (!pick.list.length) throw new UserError('The quiz is being updated. Please try again in a few minutes.');
+  const list = pickQuestions(sets[level] || [], clampInt(c.total_questions, 1, 60, 10), b.seen);
+  if (!list.length) throw new UserError('The quiz is being updated. Please try again in a few minutes.');
   const id = 'A-' + ymd() + '-' + randomId(6);
   const device = ['mobile', 'tablet', 'desktop'].includes(b.device) ? b.device : 'desktop';
-  const qids = pick.list.map((q: Any) => q.id);
+  const qids = list.map((q: Any) => q.id);
   const src = isLoadTest(b) ? 'loadtest' : token(b.src || 'direct', 60);
-  await sql`insert into attempts (id, attempt_no, total, question_ids, src, campaign, device)
-            values (${id}, ${attemptNo}, ${qids.length}, ${qids}, ${src}, ${token(b.campaign || '', 80)}, ${device})`;
-  return { attemptId: id, questions: pick.list, total: qids.length, set: pick.name };
+  await sql`insert into attempts (id, attempt_no, total, question_ids, src, campaign, device, level)
+            values (${id}, ${attemptNo}, ${qids.length}, ${qids}, ${src}, ${token(b.campaign || '', 80)}, ${device}, ${level})`;
+  return { attemptId: id, questions: list, total: qids.length, level };
 }
 
 async function actAnswer(b: Any) {
@@ -321,7 +383,8 @@ async function actFinish(b: Any) {
   }
   const { key } = await bank();
   const recap = a.question_ids.map((q: string) => ({ topic: key[q]?.topic || q, correct: Number(a.results[q]) === 1 }));
-  return { score, total: a.total, recap };
+  const pm = Math.min(passMark(await cfg()), a.total);
+  return { score, total: a.total, recap, level: levelOf(a.level), passMark: pm, passed: !!levelOf(a.level) && score >= pm };
 }
 
 async function actLead(b: Any) {
@@ -355,6 +418,8 @@ async function actLead(b: Any) {
   const marketing = b.marketing === true;
   const consentSource = ['Ticked by user', 'Pre-ticked, kept', 'Unticked by user', 'Not ticked'].includes(b.consentSource) ? b.consentSource : (marketing ? 'Ticked' : 'Not ticked');
   const attempt = await finishedAttempt(String(b.attemptId || ''));
+  const education = cleanName(b.education).slice(0, 80);
+  const pm = passMark(c);
   const verified = !!g;
   const provider = g ? 'google' : 'manual';
 
@@ -370,7 +435,7 @@ async function actLead(b: Any) {
         src: loadTest ? 'loadtest' : token(b.src || attempt?.src || 'direct', 60), campaign: token(b.campaign || attempt?.campaign || c.campaign_name || '', 80),
         marketing_consent: marketing, marketing_consent_at: marketing ? new Date() : null, consent_source: consentSource,
         email_check: emailCheck, name_original: name, email_original: email, phone_original: phone,
-        lesson_wa: b.waLesson === true,
+        lesson_wa: b.waLesson === true, education,
         verified, auth_provider: provider, auth_user_id: g ? g.id : '',
         email_status: verified ? 'Verified (Google)' : 'Not verified', email_verified_at: verified ? new Date() : null
       })} returning *`;
@@ -397,11 +462,12 @@ async function actLead(b: Any) {
           marketing_consent = ${marketing},
           consent_source = ${consentSource},
           marketing_consent_at = ${marketing !== lead.marketing_consent ? new Date() : lead.marketing_consent_at},
-          lesson_wa = ${b.waLesson === true}
+          lesson_wa = ${b.waLesson === true},
+          education = ${education || lead.education}
         where id = ${lead.id}`;
       [lead] = await tx`select * from leads where id = ${lead.id}`;
     }
-    if (attempt) await linkAttempt(tx, lead, attempt);
+    if (attempt) { await linkAttempt(tx, lead, attempt, pm); [lead] = await tx`select * from leads where id = ${lead.id}`; }
     return lead;
   });
 
@@ -428,8 +494,13 @@ async function actLink(b: Any) {
   const lead = await ownedLead(b);
   const attempt = await finishedAttempt(String(b.attemptId || ''));
   if (!attempt) return { ok: false };
-  await sql.begin((tx: Any) => linkAttempt(tx, lead, attempt));
-  return { ok: true };
+  const pm = passMark(await cfg());
+  await sql.begin(async (tx: Any) => {
+    const [fresh] = await tx`select * from leads where id = ${lead.id} for update`;
+    await linkAttempt(tx, fresh, attempt, pm);
+  });
+  const [after] = await sql`select best_level from leads where id = ${lead.id}`;
+  return { ok: true, bestLevel: after?.best_level || '' };
 }
 
 async function actOpened(b: Any) {
@@ -444,7 +515,9 @@ async function actConfirm(b: Any) {
   const lead = await ownedLead(b);
   const errors: Record<string, string> = {};
 
-  const name = certificateName(b.name);
+  // Once a certificate exists, its name is final (it can't be changed to someone else's).
+  const [issued] = await sql`select name from certificates where lead_id = ${lead.id}`;
+  const name = issued ? issued.name : certificateName(b.name);
   if (!name) errors.name = 'Use English letters for your name (2–60 characters), exactly as it should be printed.';
   // A Google-verified email is locked: it always stays the Google account's address.
   const email = lead.verified ? lead.email : normalizeEmail(b.email);
@@ -590,7 +663,7 @@ async function actCertIssue(b: Any) {
   }
   return {
     ok: true,
-    certificate: { id: cert.id, name: cert.name, issuedAt: fmtDateLong(cert.issued_at), pageUrl, pdfUrl, score: cert.score, total: cert.total },
+    certificate: { id: cert.id, name: cert.name, issuedAt: fmtDateLong(cert.issued_at), pageUrl, pdfUrl, score: cert.score, total: cert.total, level: cert.level || '' },
     emailed: mail.ok, whatsapped: false, masked: maskEmail(lead.email)
   };
 }
@@ -619,7 +692,7 @@ async function actCert(b: Any) {
   const c = await cfg();
   const withKey = String(b.k || '') === r.download_key;
   return {
-    valid: true, id: r.id, name: r.name, issuedAt: fmtDateLong(r.issued_at),
+    valid: true, id: r.id, name: r.name, issuedAt: fmtDateLong(r.issued_at), level: r.level || '',
     score: r.score, total: r.total, cert: certPublicConfig(c),
     pdfUrl: withKey ? certPdfUrl(r) : '', verifiedVia: r.verified_via === 'test' ? 'test' : 'verified'
   };
@@ -661,19 +734,22 @@ async function actAdminExport(b: Any) {
       'Email Check': l.email_check, 'Email Status': l.email_status, 'Phone Status': l.phone_status,
       'Learning Access': l.learning_access, 'Lessons Opened At': ist(l.lessons_opened_at),
       'Name (first typed)': l.name_original, 'Email (first typed)': l.email_original, 'WhatsApp (first typed)': l.phone_original, 'Edits': l.edit_count,
-      'Verified': l.verified ? 'TRUE' : 'FALSE', 'Auth Provider': l.auth_provider
+      'Verified': l.verified ? 'TRUE' : 'FALSE', 'Auth Provider': l.auth_provider,
+      'Education': l.education || '', 'Level Achieved': LEVEL_LABEL[l.best_level] || ''
     })),
     attempts: attempts.map((a: Any) => ({
       'Attempt ID': a.id, 'Lead ID': a.lead_id || '', 'Started': ist(a.started_at), 'Completed': ist(a.completed_at), 'Status': a.status,
       'Attempt No': a.attempt_no, 'Question Set': (a.question_ids[0] || '').charAt(0), 'Score': a.score ?? '', 'Total': a.total,
       'Answers': a.question_ids.map((q: string) => q + ':' + (q in a.answers ? 'ABCD'[a.answers[q]] : '-')).join(' | '),
       'Result': a.question_ids.map((q: string) => (q in a.results ? (Number(a.results[q]) ? '✓' : '✗') : '·')).join(''),
-      'Source': a.src, 'Campaign': a.campaign, 'Device': a.device
+      'Source': a.src, 'Campaign': a.campaign, 'Device': a.device,
+      'Level': LEVEL_LABEL[a.level] || '', 'Cleared': a.status === 'Completed' && levelOf(a.level) ? (a.score >= Math.min(passMark(c), a.total) ? 'Yes' : 'No') : ''
     })),
     certificates: certs.map((x: Any) => ({
       'Certificate ID': x.id, 'Lead ID': x.lead_id, 'Name on Certificate': x.name, 'Issued': ist(x.issued_at), 'Updated': ist(x.updated_at),
       'Score': x.score ?? '', 'Total': x.total ?? '', 'Verified Via': x.verified_via, 'Email Sent': x.email_sent, 'WhatsApp Sent': x.wa_sent,
-      'Downloads': x.downloads, 'Revoked': x.revoked ? 'Yes' : 'No', 'Certificate Page': certPageUrl(c, x, true)
+      'Downloads': x.downloads, 'Revoked': x.revoked ? 'Yes' : 'No', 'Certificate Page': certPageUrl(c, x, true),
+      'Level': LEVEL_LABEL[x.level] || ''
     })),
     messages: msgs.map((m: Any) => ({
       'Log ID': String(m.id), 'Created': ist(m.created_at), 'Updated': ist(m.updated_at), 'Lead ID': m.lead_id || '', 'Channel': m.channel,
@@ -698,7 +774,8 @@ async function actAdminPush(b: Any) {
         option_a: String(r.option_a || ''), option_b: String(r.option_b || ''), option_c: String(r.option_c || ''), option_d: String(r.option_d || ''),
         correct: 'ABCD'.includes(String(r.correct || '').toUpperCase()) && String(r.correct).length === 1 ? String(r.correct).toUpperCase() : 'A',
         explanation: String(r.explanation || ''), asset: String(r.asset || ''), asset_alt: String(r.asset_alt || ''),
-        set_name: /^[A-Z]$/.test(String(r.set_name || '').trim().toUpperCase()) ? String(r.set_name).trim().toUpperCase() : 'A'
+        set_name: /^[A-Z]$/.test(String(r.set_name || '').trim().toUpperCase()) ? String(r.set_name).trim().toUpperCase() : 'A',
+        level: levelOf(r.level)
       };
       await sql`insert into questions ${sql(row)} on conflict (id) do update set ${sql(row, Object.keys(row).filter((k) => k !== 'id') as Any)}`;
       q++;
@@ -773,20 +850,24 @@ async function finishedAttempt(id: string) {
   return a && a.status === 'Completed' ? a : null;
 }
 
-async function linkAttempt(tx: Any, lead: Any, attempt: Any) {
+async function linkAttempt(tx: Any, lead: Any, attempt: Any, pm = 6) {
   // Conditional update: a repeated or simultaneous link of the same attempt counts once.
   const [moved] = await tx`update attempts set lead_id = ${lead.id} where id = ${attempt.id} and lead_id is distinct from ${lead.id} returning id`;
   if (!moved) return;
   const best = lead.best_score == null ? attempt.score : Math.max(lead.best_score, attempt.score);
+  // Highest level cleared (score >= pass mark) — never goes down
+  const cleared = levelOf(attempt.level) && attempt.score >= Math.min(pm, attempt.total) ? levelOf(attempt.level) : '';
+  const bestLevel = levelRank(cleared) > levelRank(lead.best_level) ? cleared : (lead.best_level || '');
   await tx`update leads set latest_attempt_id = ${attempt.id}, quiz_status = 'Completed', latest_score = ${attempt.score},
-           best_score = ${best}, total_questions = ${attempt.total}, attempts = attempts + 1 where id = ${lead.id}`;
+           best_score = ${best}, total_questions = ${attempt.total}, attempts = attempts + 1, best_level = ${bestLevel} where id = ${lead.id}`;
 }
 
 function contactOf(l: Any) {
   const national = String(l.phone || '').replace(/^\+91/, '');
   return {
     name: l.name, email: l.email, phone: l.phone, countryCode: '91', national,
-    emailVerified: !!l.verified, phoneVerified: !!l.phone_verified_at, verified: !!l.verified, provider: l.auth_provider || 'manual'
+    emailVerified: !!l.verified, phoneVerified: !!l.phone_verified_at, verified: !!l.verified, provider: l.auth_provider || 'manual',
+    education: l.education || '', bestLevel: l.best_level || ''
   };
 }
 
@@ -810,10 +891,14 @@ async function issueCertificate(c: Record<string, string>, lead: Any, via: strin
   for (let i = 0; i < 5; i++) {
     const id = 'ZCQ' + String(new Date().getUTCFullYear()).slice(2) + '-' + randomId(6);
     try {
-      const [r] = await sql`insert into certificates (id, download_key, lead_id, attempt_id, name, score, total, verified_via)
-                            values (${id}, ${randomId(20)}, ${lead.id}, ${lead.latest_attempt_id}, ${lead.name}, ${score}, ${total}, ${via})
-                            on conflict (lead_id) do update set name = excluded.name, score = excluded.score, total = excluded.total,
-                              attempt_id = excluded.attempt_id, verified_via = excluded.verified_via, revoked = false
+      // The name is locked after the first issue; the level only ever goes up.
+      const [r] = await sql`insert into certificates (id, download_key, lead_id, attempt_id, name, score, total, verified_via, level)
+                            values (${id}, ${randomId(20)}, ${lead.id}, ${lead.latest_attempt_id}, ${lead.name}, ${score}, ${total}, ${via}, ${levelOf(lead.best_level)})
+                            on conflict (lead_id) do update set score = excluded.score, total = excluded.total,
+                              attempt_id = excluded.attempt_id, verified_via = excluded.verified_via, revoked = false,
+                              level = case when coalesce(array_position(array['basic','intermediate','pro'], excluded.level), 0)
+                                              > coalesce(array_position(array['basic','intermediate','pro'], certificates.level), 0)
+                                           then excluded.level else certificates.level end
                             returning *`;
       return r;
     } catch (e: Any) { if (e?.code !== '23505' || i === 4) throw e; } // id collision → new id
@@ -930,10 +1015,12 @@ async function buildCertificatePdf(c: Record<string, string>, cert: Any): Promis
   const fontS = await safeFont(fs, StandardFonts.Helvetica);
   const fontR = await safeFont(fr, StandardFonts.Helvetica);
 
-  // Logos: ZICA top-left, partner logo (ZEE Learn) top-right
-  const [logoBytes, logo2Bytes, bgBytes] = await Promise.all([conf.logoUrl, conf.logo2Url, conf.bgUrl].map((u) => loadAsset(absUrl(c, u))));
+  // Logos: ZICA top-left, ZEE Learn top-right, branding partner (Z Media) bottom
+  const [logoBytes, logo2Bytes, logo3Bytes, bgBytes] = await Promise.all([conf.logoUrl, conf.logo2Url, conf.logo3Url, conf.bgUrl].map((u) => loadAsset(absUrl(c, u))));
   const logo = await embedImage(doc, logoBytes);
   const logo2 = await embedImage(doc, logo2Bytes);
+  const logo3 = await embedImage(doc, logo3Bytes);
+  const level = levelOf(cert.level);
 
   // Background art (or the built-in design)
   const bg = await embedImage(doc, bgBytes);
@@ -967,7 +1054,8 @@ async function buildCertificatePdf(c: Record<string, string>, cert: Any): Promis
   }
 
   // Title block
-  center(stripForFont(conf.title || 'Certificate of Completion', fontX).toUpperCase(), fontX, 30, 430, ink, 1.2);
+  const title = level ? 'Certificate of Achievement' : (conf.title || 'Certificate of Participation');
+  center(stripForFont(title, fontX).toUpperCase(), fontX, 30, 430, ink, 1.2);
   center(stripForFont(conf.presented || '', fontS), fontS, 13, 392, soft);
 
   // Name — auto-fit to the width
@@ -978,10 +1066,33 @@ async function buildCertificatePdf(c: Record<string, string>, cert: Any): Promis
   page.drawLine({ start: { x: W / 2 - 230, y: 314 }, end: { x: W / 2 + 230, y: 314 }, thickness: 1.2, color: gold, opacity: 0.8 });
 
   // Body paragraph
-  const lines = wrap(stripForFont(conf.body || '', fontR), fontR, 12.5, 560);
-  lines.slice(0, 3).forEach((ln, i) => center(ln, fontR, 12.5, 284 - i * 18, soft));
-  if (conf.showScore && cert.score != null && cert.total) {
+  const bodyText = level ? levelBody(level) : (conf.body || '');
+  const lines = wrap(stripForFont(bodyText, fontR), fontR, 12.5, 560);
+  lines.slice(0, level ? 2 : 3).forEach((ln, i) => center(ln, fontR, 12.5, 284 - i * 18, soft));
+  if (!level && conf.showScore && cert.score != null && cert.total) {
     center(`Quest score: ${cert.score} / ${cert.total}`, fontS, 12, 284 - Math.min(3, lines.length) * 18 - 6, accent);
+  }
+
+  // Level badge + rewards unlocked + terms
+  if (level) {
+    const badge = `${LEVEL_LABEL[level].toUpperCase()} LEVEL ACHIEVED`;
+    const bs = 9.5, sp = 1.4;
+    const tw = fontB.widthOfTextAtSize(badge, bs) + sp * (badge.length - 1);
+    const bw = tw + 46, bh = 20, bx = (W - bw) / 2, by = 226;
+    page.drawSvgPath(roundRect(bw, bh, bh / 2), { x: bx, y: by + bh, color: dark ? hex('#1d2030') : hex('#0D0E13') });
+    const dx = bx + 15, dy = by + bh / 2;
+    page.drawSvgPath('M 0 -4.5 L 4.5 0 L 0 4.5 L -4.5 0 Z', { x: dx, y: dy, color: hex('#FFB547') });
+    page.drawSvgPath('M 0 -4.5 L 4.5 0 L 0 4.5 L -4.5 0 Z', { x: bx + bw - 15, y: dy, color: hex('#5CE1E6') });
+    let x = (W - tw) / 2;
+    for (const ch of badge) { page.drawText(ch, { x, y: by + 6.6, size: bs, font: fontB, color: hex('#FFFFFF') }); x += fontB.widthOfTextAtSize(ch, bs) + sp; }
+
+    const unlocked = rewardsUpTo(c, level).map((r) => r.title);
+    let rl = stripForFont('Rewards unlocked: ' + unlocked.join('  ·  '), fontS);
+    let rs = 10.5;
+    while (rs > 8 && fontS.widthOfTextAtSize(rl, rs) > 640) rs -= 0.25;
+    center(rl, fontS, rs, 206, gold);
+    const tl = wrap(stripForFont(conf.terms || TERMS_DEF, fontR), fontR, 7.6, 600);
+    tl.slice(0, 2).forEach((ln, i) => center(ln, fontR, 7.6, 192 - i * 10, soft));
   }
 
   // Bottom-left: date + ID
@@ -1000,6 +1111,14 @@ async function buildCertificatePdf(c: Record<string, string>, cert: Any): Promis
   center(stripForFont(conf.signatoryName || '', fontB), fontB, 12.5, 80, ink);
   center(stripForFont([conf.signatoryTitle, conf.instituteLine].filter(Boolean).join(', '), fontR), fontR, 9.5, 66, soft);
 
+  // Branding partner (Z Media), between the signature and the QR
+  if (logo3) {
+    const { w, h } = fitBox(logo3, 104, 34);
+    const cx = 612;
+    page.drawText('BRANDING PARTNER', { x: cx - fontS.widthOfTextAtSize('BRANDING PARTNER', 6.5) / 2, y: 108, size: 6.5, font: fontS, color: soft });
+    page.drawImage(logo3, { x: cx - w / 2, y: 98 - h, width: w, height: h });
+  }
+
   // Bottom-right: QR to the public verification page
   const verifyUrl = certPageUrl(c, cert, false);
   if (siteUrl(c)) drawQr(libs.qrcode, page, verifyUrl, W - 70 - 66, 56, 66, dark);
@@ -1007,6 +1126,14 @@ async function buildCertificatePdf(c: Record<string, string>, cert: Any): Promis
   page.drawText(vtxt, { x: W - 70 - 33 - fontS.widthOfTextAtSize(vtxt, 7.5) / 2, y: 44, size: 7.5, font: fontS, color: soft });
 
   return await doc.save();
+}
+
+function levelBody(level: string) {
+  return `for clearing the ${LEVEL_LABEL[level]} level of the ZICA Creative Quest — a visual challenge across animation, VFX, gaming, design, fine arts and filmmaking.`;
+}
+/** SVG path of a rounded rectangle, top-left at (0,0), y downwards (pdf-lib drawSvgPath flips it). */
+function roundRect(w: number, h: number, r: number) {
+  return `M ${r} 0 H ${w - r} A ${r} ${r} 0 0 1 ${w} ${r} V ${h - r} A ${r} ${r} 0 0 1 ${w - r} ${h} H ${r} A ${r} ${r} 0 0 1 0 ${h - r} V ${r} A ${r} ${r} 0 0 1 ${r} 0 Z`;
 }
 
 function fitBox(img: PDFImage, maxW: number, maxH: number) {
