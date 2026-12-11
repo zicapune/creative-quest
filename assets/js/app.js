@@ -562,7 +562,7 @@
   function paintResultActions(lv, passed) {
     var box = $('resActions'), nx = nextLevel(lv), html = [], n = C.totalQuestions || 10;
     function b(id, cls, text) { html.push('<button class="btn ' + cls + ' btn--block" id="' + id + '" type="button">' + esc(text) + '</button>'); }
-    if (passed && nx) { b('raUp', 'btn--key btn--xl', 'Level Up to ' + LABEL[nx] + ' — Bigger Reward'); b('raReveal', 'btn--ghost', 'Reveal My Reward Now'); }
+    if (passed && nx) { b('raUp', 'btn--key btn--xl', 'Level Up to ' + LABEL[nx]); b('raReveal', 'btn--ghost', 'Reveal My Reward'); }
     else if (passed) b('raReveal', 'btn--key btn--xl', 'Reveal My Reward');
     else {
       if ((S.tries[lv] || 0) < 2) b('raRetry', 'btn--key btn--xl', 'Try Again — ' + n + ' New Questions');
@@ -1190,7 +1190,7 @@
 
     var nx = level ? nextLevel(level) : 'basic', up = $('btnNextLevel');
     up.hidden = !nx;
-    up.textContent = level ? 'Go for ' + LABEL[nx] + ' — Unlock a Bigger Reward' : 'Try a Level Again to Unlock a Reward';
+    up.textContent = level ? 'Go for ' + LABEL[nx] + ' — bigger reward' : 'Play again for a reward';
     up.onclick = function () { if (level) startLevel(nx); else showLevel(); };
 
     var note;

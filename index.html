@@ -11,8 +11,8 @@
   <meta property="og:type" content="website">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/bricolage-grotesque-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/fonts.css">
-  <link rel="stylesheet" href="assets/css/app.css">
+  <link rel="stylesheet" href="assets/css/fonts.css?v=43">
+  <link rel="stylesheet" href="assets/css/app.css?v=43">
 </head>
 <body data-screen="welcome">
 
@@ -334,17 +334,17 @@
               <button class="btn btn--ghost btn--block" id="btnShare" type="button">Share</button>
             </div>
             <a class="btn btn--wa btn--block" id="btnWa" href="#" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 001.8-1.3 2.2 2.2 0 00.2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg><span>Claim on WhatsApp</span></a>
-            <div class="claim" id="claimBox" hidden>
-              <p class="claim__h mono">how to claim</p>
+            <details class="claim" id="claimBox" hidden>
+              <summary class="claim__h mono">how to claim your reward</summary>
               <ol class="claim__steps">
                 <li>Visit <strong>ZICA Pune · Kothrud</strong> with this certificate (printed or on your phone).</li>
                 <li>Bring a photo ID with <strong>the same name</strong>.</li>
                 <li>Take admission to an eligible programme — your reward depends on the programme you join.</li>
               </ol>
               <p class="claim__terms" id="claimTerms"></p>
-            </div>
-            <a class="btn btn--cyan btn--block" id="btnExplore" href="#" target="_blank" rel="noopener" hidden>Explore Courses on the ZICA Pune Website</a>
-            <button class="btn btn--ghost btn--block" id="btnNextLevel" type="button" hidden></button>
+            </details>
+            <div class="row2 row2--more"><a class="btn btn--cyan btn--block" id="btnExplore" href="#" target="_blank" rel="noopener" hidden>Explore Courses</a>
+            <button class="btn btn--ghost btn--block" id="btnNextLevel" type="button" hidden></button></div>
             <p class="notice" id="certNote"></p>
             <button class="btn btn--link" id="btnClose" type="button">Close</button>
           </div>
@@ -364,13 +364,6 @@
   </main>
 
   <!-- Partner strip -->
-  <footer class="partners" aria-label="Partners">
-    <span class="partners__lbl mono">a ZEE Learn initiative</span>
-    <img src="assets/img/zeelearn-sm.webp" alt="ZEE Learn" height="26">
-    <span class="partners__sep" aria-hidden="true"></span>
-    <span class="partners__lbl mono">branding partner</span>
-    <img src="assets/img/zmedia-sm.webp" alt="Z Media" height="22">
-  </footer>
 
   <!-- Reward reveal (full screen) -->
   <div class="reveal" id="reveal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="revealTitle">
@@ -388,12 +381,12 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/api.js"></script>
-  <script src="assets/js/visuals.js"></script>
-  <script src="assets/js/torus.js"></script>
-  <script src="assets/js/certificate.js"></script>
-  <script src="assets/js/rewards.js"></script>
-  <script src="assets/js/app.js"></script>
+  <script src="assets/js/config.js?v=43"></script>
+  <script src="assets/js/api.js?v=43"></script>
+  <script src="assets/js/visuals.js?v=43"></script>
+  <script src="assets/js/torus.js?v=43"></script>
+  <script src="assets/js/certificate.js?v=43"></script>
+  <script src="assets/js/rewards.js?v=43"></script>
+  <script src="assets/js/app.js?v=43"></script>
 </body>
 </html>
