@@ -48,15 +48,16 @@ window.CQ_DEMO = (function () {
     answer: function (b) {
       var a = store.attempts[b.attemptId]; if (!a) fail('SESSION_EXPIRED', 'expired');
       var q = byId(b.qid);
-      if (a.ans[q.id] === undefined) { a.ans[q.id] = b.choice; a.res[q.id] = b.choice === q.correct ? 1 : 0; save(); }
-      return { correct: a.res[q.id] === 1, chosenIndex: a.ans[q.id], correctIndex: q.correct, correctText: q.options[q.correct], explanation: q.explanation, answered: Object.keys(a.ans).length, total: a.qids.length };
+      if (!a.done) { a.ans[q.id] = b.choice; a.res[q.id] = b.choice === q.correct ? 1 : 0; save(); }
+      return { ok: true, chosenIndex: a.ans[q.id], answered: Object.keys(a.ans).length, total: a.qids.length };
     },
     finish: function (b) {
       var a = store.attempts[b.attemptId]; if (!a) fail('SESSION_EXPIRED', 'expired');
       var missing = a.qids.filter(function (id) { return a.ans[id] === undefined; });
       if (missing.length) return { incomplete: true, missing: missing };
       a.done = true; a.score = a.qids.reduce(function (s, id) { return s + (a.res[id] ? 1 : 0); }, 0); save();
-      return { score: a.score, total: a.qids.length, recap: a.qids.map(function (id) { return { topic: byId(id).topic, correct: !!a.res[id] }; }) };
+      return { score: a.score, total: a.qids.length, recap: a.qids.map(function (id) { return { topic: byId(id).topic, correct: !!a.res[id] }; }),
+        review: a.qids.map(function (id) { var q = byId(id); return { id: id, text: q.question || q.text, options: q.options, chosen: a.ans[id], correct: q.correct, explanation: q.explanation }; }) };
     },
     lead: function (b) {
       var errors = {};

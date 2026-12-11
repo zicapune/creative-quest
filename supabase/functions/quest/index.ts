@@ -7,8 +7,8 @@
 //   register      name + mobile + education at the start (creates the lead early)
 //   start         new quiz attempt at a level (basic / intermediate / pro) →
 //                 total_questions random questions from that level's pool (no answers)
-//   answer        check ONE answer server-side (first answer is final)
-//   finish        score the attempt
+//   answer        save ONE answer (can be changed until finish; correctness is only revealed by finish)
+//   finish        score the attempt + the full answer review
 //   lead          save contact details (+ email/phone validation)
 //   link          attach a retry attempt to an existing lead
 //   opened        participant opened the free lessons
@@ -184,7 +184,7 @@ function buildBank(_c: Record<string, string>, input: Any[]) {
     if (!r.question || options.length < 2 || correct < 0 || correct >= options.length) continue;
     const set = levelOf(r.level) || 'intermediate'; // a question without a level goes to Intermediate
     sets[set].push({ id: r.id, category: r.category, type: String(r.type || 'concept').toLowerCase(), text: r.question, options, asset: r.asset || '', assetAlt: r.asset_alt || '' });
-    key[r.id] = { correct, correctText: options[correct], explanation: r.explanation, topic: r.topic || r.category, optionCount: options.length };
+    key[r.id] = { correct, correctText: options[correct], explanation: r.explanation, topic: r.topic || r.category, optionCount: options.length, text: r.question, options };
   }
   return { at: Date.now(), sets, key };
 }
@@ -363,10 +363,8 @@ async function actAnswer(b: Any) {
   const [row] = await sql`select record_answer(${attemptId}, ${qid}, ${choice}, ${choice === k.correct ? 1 : 0}) as r`;
   const r = row?.r;
   if (!r) throw new UserError('SESSION_EXPIRED', 'expired');
-  return {
-    correct: r.correct === 1, chosenIndex: r.choice, correctIndex: k.correct, correctText: k.correctText,
-    explanation: k.explanation, answered: Number(r.answered), total: r.total
-  };
+  // Answers are revealed only at the end (finish), so nothing here says right or wrong.
+  return { ok: true, chosenIndex: r.choice, answered: Number(r.answered), total: r.total };
 }
 
 async function actFinish(b: Any) {
@@ -383,8 +381,12 @@ async function actFinish(b: Any) {
   }
   const { key } = await bank();
   const recap = a.question_ids.map((q: string) => ({ topic: key[q]?.topic || q, correct: Number(a.results[q]) === 1 }));
+  const review = a.question_ids.map((q: string) => {
+    const k = key[q];
+    return { id: q, text: k?.text || '', options: k?.options || [], chosen: Number(a.answers[q]), correct: k ? k.correct : -1, explanation: k?.explanation || '' };
+  });
   const pm = Math.min(passMark(await cfg()), a.total);
-  return { score, total: a.total, recap, level: levelOf(a.level), passMark: pm, passed: !!levelOf(a.level) && score >= pm };
+  return { score, total: a.total, recap, review, level: levelOf(a.level), passMark: pm, passed: !!levelOf(a.level) && score >= pm };
 }
 
 async function actLead(b: Any) {

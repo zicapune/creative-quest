@@ -57,15 +57,15 @@ async function student(n) {
   for (const q of s.questions) {
     await sleep(jitter(THINK_MS));
     const choice = (n + q.id.charCodeAt(2)) % q.options.length;
-    const r = await call('answer', { attemptId: s.attemptId, qid: q.id, choice });
-    if (n % 3 === 0) { // double-tap: must not change the locked answer
-      const again = await call('answer', { attemptId: s.attemptId, qid: q.id, choice: (choice + 1) % q.options.length });
-      if (again.chosenIndex !== choice) throw new Error('double-tap changed an answer');
+    if (n % 3 === 0) { // changes their mind: the LAST answer must be the one that counts
+      await call('answer', { attemptId: s.attemptId, qid: q.id, choice: (choice + 1) % q.options.length });
     }
-    if (r.correct) expected++;
+    const r = await call('answer', { attemptId: s.attemptId, qid: q.id, choice });
+    if (r.chosenIndex !== choice) throw new Error('changed answer was not saved');
   }
   const f = await call('finish', { attemptId: s.attemptId });
-  if (f.score !== expected) throw new Error(`score ${f.score} != expected ${expected}`);
+  expected = f.review.filter((x) => x.chosen === x.correct).length;
+  if (f.score !== expected) throw new Error(`score ${f.score} != review ${expected}`);
   if (n === 1) { // an expired / fake Google token must be refused, never saved as verified
     const bad = await call('lead', { lt: TOKEN, attemptId: s.attemptId, accessToken: 'not-a-real-token', name: 'x', phone }).catch((e) => ({ code: e.code }));
     if (bad.code !== 'google_expired') throw new Error('fake Google token was not refused');

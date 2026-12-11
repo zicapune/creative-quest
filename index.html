@@ -28,8 +28,8 @@
 
   <!-- ============================ Top bar ============================ -->
   <header class="topbar">
-    <a class="brand" id="brand" href="./" aria-label="ZICA Pune — Creative Quest home"><img class="brand__logo" src="assets/img/zica-logo-light.png" alt="ZICA — Zee Institute of Creative Art, Pune"></a>
-    <div class="topbar__right"><span class="hud" id="hudRight">creative_quest</span><span id="modeBadge"></span></div>
+    <a class="brand" id="brand" href="./" aria-label="ZICA Pune — Creative Quest home"><img class="brand__logo" src="assets/img/zica-logo-light.webp" alt="ZICA — Zee Institute of Creative Art, Pune"></a>
+    <div class="topbar__right"><div class="topbar__partners" aria-label="Partners"><img src="assets/img/zeelearn-sm.webp" alt="ZEE Learn" height="22"><span class="partners__sep" aria-hidden="true"></span><span class="topbar__plbl mono">branding partner</span><img src="assets/img/zmedia-sm.webp" alt="Z Media" height="18"></div><span class="hud" id="hudRight">creative_quest</span><span id="modeBadge"></span></div>
   </header>
 
   <main id="app" class="app">
@@ -133,7 +133,7 @@
             <h2 class="q-text" id="qText" tabindex="-1"></h2>
             <div class="opts" id="opts" role="radiogroup" aria-labelledby="qText"></div>
             <p class="q-nudge" id="qNudge" role="alert"></p>
-            <div class="q-actions"><button class="btn btn--key btn--block" id="btnSubmit" type="button">Submit &amp; Continue</button></div>
+            <div class="q-actions"><button class="btn btn--ghost q-prev" id="btnPrev" type="button" hidden aria-label="Previous question">← Back</button><button class="btn btn--key btn--block" id="btnSubmit" type="button">Next Question →</button></div>
           </div>
         </div>
       </div>
@@ -157,7 +157,7 @@
           <p class="result__msg" id="resMsg"></p>
           <ol class="ladder" id="ladder" aria-label="Reward ladder"></ol>
           <div class="result__actions" id="resActions"></div>
-          <details class="recap"><summary>What you explored today</summary><ul class="recap__list" id="recap"></ul></details>
+          <details class="review" id="reviewBox" hidden><summary id="reviewSum">See all answers</summary><ol class="review__list" id="reviewList"></ol></details>
           <p class="fine" id="eligNote" hidden></p>
         </div>
       </div>
@@ -366,10 +366,10 @@
   <!-- Partner strip -->
   <footer class="partners" aria-label="Partners">
     <span class="partners__lbl mono">a ZEE Learn initiative</span>
-    <img src="assets/img/cert-logo-2.png" alt="ZEE Learn" height="26">
+    <img src="assets/img/zeelearn-sm.webp" alt="ZEE Learn" height="26">
     <span class="partners__sep" aria-hidden="true"></span>
     <span class="partners__lbl mono">branding partner</span>
-    <img src="assets/img/zmedia.png" alt="Z Media" height="22">
+    <img src="assets/img/zmedia-sm.webp" alt="Z Media" height="22">
   </footer>
 
   <!-- Reward reveal (full screen) -->
@@ -384,19 +384,6 @@
       <button class="btn btn--key btn--xl reveal__btn" id="btnRevealNext" type="button">Claim It — See My Certificate</button>
     </div>
     <div class="confetti confetti--wide" id="revealConfetti"></div>
-  </div>
-
-  <!-- Answer feedback (bottom sheet) — outside <main> so it pins to the screen -->
-  <div class="scrim" id="scrim"></div>
-  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="fbTitle" aria-hidden="true">
-    <div class="sheet__icon" id="fbIcon"></div>
-    <div class="sheet__body">
-      <p class="sheet__tag mono" id="fbTag"></p>
-      <h3 class="sheet__title" id="fbTitle" tabindex="-1"></h3>
-      <p class="sheet__answer" id="fbAnswer"></p>
-      <p class="sheet__text" id="fbText"></p>
-    </div>
-    <button class="btn btn--key btn--block" id="btnNext" type="button">Next question</button>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

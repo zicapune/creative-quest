@@ -306,26 +306,6 @@ var CQVisuals = (function () {
       '<g stroke="' + ACT + '" stroke-opacity=".75" stroke-width="1.2" stroke-dasharray="5 5"><line x1="133" y1="0" x2="133" y2="240"/><line x1="267" y1="0" x2="267" y2="240"/><line x1="0" y1="80" x2="400" y2="80"/><line x1="0" y1="160" x2="400" y2="160"/></g>' + dots);
   };
 
-  /* A17 — frame rate flipbook (no giveaway number) */
-  V.fps = function () {
-    var poses = [
-      'M0 -26 L0 0 M0 0 L-9 18 M0 0 L10 16 M0 -18 L-10 -6 M0 -18 L10 -10',
-      'M0 -26 L0 0 M0 0 L-3 18 M0 0 L4 18 M0 -18 L-5 -4 M0 -18 L6 -4',
-      'M0 -26 L0 0 M0 0 L10 17 M0 0 L-8 16 M0 -18 L10 -6 M0 -18 L-10 -10',
-      'M0 -26 L0 0 M0 0 L3 18 M0 0 L-4 18 M0 -18 L5 -4 M0 -18 L-6 -4'
-    ];
-    var g = '';
-    poses.forEach(function (d, i) {
-      g += '<g class="v-flip" style="animation-delay:' + (i * 0.25) + 's"><circle cx="0" cy="-33" r="7" fill="none" stroke="' + INK + '" stroke-width="3"/><path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/></g>';
-    });
-    var ticks = '';
-    for (var i = 0; i < 24; i++) ticks += '<rect class="v-tick" style="animation-delay:' + (i / 24).toFixed(3) + 's" x="' + (64 + i * 11.5) + '" y="196" width="7" height="16" rx="2" fill="' + KEY + '"/>';
-    return wrap('<rect x="120" y="30" width="160" height="130" rx="6" fill="#c9ccd6"/><rect x="114" y="36" width="160" height="130" rx="6" fill="#dcdfe7"/>' +
-      '<rect x="108" y="42" width="160" height="130" rx="6" fill="' + TXT + '"/>' +
-      '<g transform="translate(188 128)">' + g + '</g>' +
-      '<rect x="58" y="190" width="284" height="28" rx="6" fill="' + P2 + '" stroke="' + LINE + '"/>' + ticks +
-      label(200, 234, '? frames = 1 second', MUTE));
-  };
 
   /* A18 — colour wheel, complementary pair */
   V.wheel = function () {
@@ -512,18 +492,6 @@ var CQVisuals = (function () {
       '<circle cx="195" cy="126" r="2.5" fill="' + INK + '"/><circle cx="205" cy="126" r="2.5" fill="' + INK + '"/>');
   };
 
-  /* B05 — walk cycle */
-  V.walk = function () {
-    return wrap(floor(170, ACT, 0.12) + '<line x1="80" y1="206" x2="320" y2="206" stroke="' + LINE + '" stroke-width="2"/>' +
-      '<g class="v-bob"><circle cx="200" cy="70" r="15" fill="none" stroke="' + TXT + '" stroke-width="4"/>' +
-      '<line x1="200" y1="86" x2="200" y2="142" stroke="' + TXT + '" stroke-width="5" stroke-linecap="round"/>' +
-      '<g class="v-armL"><line x1="200" y1="96" x2="200" y2="136" stroke="' + ACT + '" stroke-width="5" stroke-linecap="round"/></g>' +
-      '<g class="v-armR"><line x1="200" y1="96" x2="200" y2="136" stroke="' + SEL + '" stroke-width="5" stroke-linecap="round"/></g>' +
-      '<g class="v-legL"><line x1="200" y1="142" x2="200" y2="204" stroke="' + ACT + '" stroke-width="6" stroke-linecap="round"/></g>' +
-      '<g class="v-legR"><line x1="200" y1="142" x2="200" y2="204" stroke="' + SEL + '" stroke-width="6" stroke-linecap="round"/></g></g>' +
-      '<g fill="none" stroke="' + KEY + '" stroke-width="2.4" stroke-linecap="round"><path d="M320 92 a26 26 0 1 1 -10 -20"/><path d="M314 64 l-4 8 9 2"/></g>' +
-      label(308, 150, 'loop', KEY, 'middle'));
-  };
 
   /* B06 — turnaround */
   V.turn = function () {
@@ -542,19 +510,6 @@ var CQVisuals = (function () {
     return wrap(out);
   };
 
-  /* B07 — three-point lighting (top view) */
-  V.threepoint = function () {
-    function lamp(x, y, rot, col, txt) {
-      return '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')"><polygon points="0,0 70,-26 70,26" fill="' + col + '" opacity=".14"/><rect x="-14" y="-10" width="22" height="20" rx="4" fill="' + col + '"/></g>' +
-        label(x, y + (y > 120 ? 30 : -18), txt, col);
-    }
-    return wrap('<rect x="20" y="16" width="360" height="208" rx="10" fill="' + P2 + '" stroke="' + LINE + '"/>' +
-      '<g stroke="' + LINE + '">' + [60, 100, 140, 180].map(function (y) { return '<line x1="20" y1="' + y + '" x2="380" y2="' + y + '"/>'; }).join('') + '</g>' +
-      lamp(90, 170, -30, KEY, 'key') + lamp(310, 170, -150, ACT, 'fill') +
-      '<g class="v-pulse-soft">' + lamp(200, 46, 90, '#a9aec2', '?') + '</g>' +
-      '<circle cx="200" cy="120" r="20" fill="' + SEL + '"/>' + label(200, 124, 'subject', INK, 'middle', 8) +
-      '<g transform="translate(200 206)"><rect x="-16" y="-10" width="32" height="18" rx="4" fill="' + TXT + '"/><polygon points="-8,-10 8,-10 4,-18 -4,-18" fill="' + TXT + '"/></g>' + label(240, 210, 'camera', MUTE, 'start'));
-  };
 
   /* B08 — colour temperature */
   V.temp = function () {
@@ -613,17 +568,6 @@ var CQVisuals = (function () {
       '<path d="M252 150 h32" stroke="' + KEY + '" stroke-width="1.6" stroke-dasharray="3 3"/>');
   };
 
-  /* B12 — particles */
-  V.particles = function () {
-    var out = '';
-    for (var i = 0; i < 34; i++) {
-      var dx = ((i * 37) % 120) - 60, dy = 120 + ((i * 53) % 60), dl = ((i * 0.137) % 2.2).toFixed(2), sz = 2 + (i % 4);
-      out += '<circle class="v-part" style="--dx:' + dx + 'px;--dy:-' + dy + 'px;animation-delay:-' + dl + 's" cx="200" cy="196" r="' + sz + '" fill="' + [KEY, SEL, '#fff3d6', KEY][i % 4] + '"/>';
-    }
-    return wrap('<rect width="400" height="240" fill="#08090c"/>' + floor(196, ACT, 0.1) + out +
-      '<ellipse cx="200" cy="200" rx="34" ry="7" fill="' + SEL + '" opacity=".5"/><rect x="186" y="196" width="28" height="14" rx="3" fill="' + P3 + '" stroke="' + KEY + '"/>' +
-      label(330, 30, 'count: 34,000', MUTE, 'start'));
-  };
 
   /* B13 — rotoscoping */
   V.roto = function () {
@@ -744,13 +688,6 @@ var CQVisuals = (function () {
       '<rect x="252" y="70" width="120" height="120" rx="8" fill="' + P2 + '" stroke="' + LINE + '"/>' + prev + label(312, 206, 'preview', MUTE));
   };
 
-  /* B21 — serifs */
-  V.serif = function () {
-    return wrap('<g fill="' + TXT + '"><rect x="58" y="40" width="130" height="22"/><rect x="110" y="40" width="26" height="150"/>' +
-      '<g fill="' + SEL + '" class="v-blink-soft"><rect x="84" y="182" width="78" height="10" rx="2"/><path d="M58 40 h12 v40 q-4 -18 -12 -22z"/><path d="M188 40 h-12 v40 q4 -18 12 -22z"/></g></g>' +
-      '<g fill="#5a5f73"><rect x="232" y="40" width="120" height="22"/><rect x="279" y="40" width="26" height="152"/></g>' +
-      '<path d="M88 206 l-8 8 m8 -8 l-14 -2" stroke="' + KEY + '" stroke-width="2" fill="none"/>' + label(122, 230, 'T', TXT) + label(292, 230, 'T', MUTE));
-  };
 
   /* B22 — kerning */
   V.kerning = function () {
@@ -761,21 +698,6 @@ var CQVisuals = (function () {
       label(330, 222, 'AV −80', ACT, 'end'));
   };
 
-  /* B23 — Kanizsa triangle */
-  V.kanizsa = function () {
-    var A = [200, 34], B = [96, 210], C = [304, 210], r = 30;
-    function pac(p, a1, a2) {
-      var x1 = p[0] + Math.cos(a1) * r, y1 = p[1] + Math.sin(a1) * r, x2 = p[0] + Math.cos(a2) * r, y2 = p[1] + Math.sin(a2) * r;
-      return '<path d="M' + p[0] + ' ' + p[1] + ' L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' A' + r + ' ' + r + ' 0 1 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + ' Z" fill="' + SEL + '"/>';
-    }
-    function ang(p, q) { return Math.atan2(q[1] - p[1], q[0] - p[0]); }
-    var out = '<rect x="40" y="0" width="320" height="240" fill="' + TXT + '"/>' +
-      pac(A, ang(A, C), ang(A, B)) + pac(B, ang(B, A), ang(B, C)) + pac(C, ang(C, B), ang(C, A));
-    var D = [200, 236], E = [126, 92], F = [274, 92];
-    function corner(p, q1, q2) { return '<path d="M' + (p[0] + (q1[0] - p[0]) * 0.3).toFixed(1) + ' ' + (p[1] + (q1[1] - p[1]) * 0.3).toFixed(1) + ' L' + p[0] + ' ' + p[1] + ' L' + (p[0] + (q2[0] - p[0]) * 0.3).toFixed(1) + ' ' + (p[1] + (q2[1] - p[1]) * 0.3).toFixed(1) + '" fill="none" stroke="' + INK + '" stroke-width="3"/>'; }
-    out += corner(D, E, F) + corner(E, D, F) + corner(F, D, E);
-    return wrap(out);
-  };
 
   /* B24 — rotation sequence */
   V.sequence = function () {
@@ -893,11 +815,6 @@ var CQVisuals = (function () {
       '<ellipse cx="214" cy="200" rx="60" ry="8" fill="#14112a" opacity=".15"/>' + label(370, 226, 'dots only', '#6b6f7c', 'end'));
   };
 
-  /* I04 — CMYK ink circles */
-  V.cmyk = function () {
-    return wrap('<rect width="400" height="240" fill="#f7f5f0"/><g style="mix-blend-mode:multiply"><circle cx="170" cy="100" r="54" fill="#00aeef"/><circle cx="230" cy="100" r="54" fill="#ec008c"/><circle cx="200" cy="150" r="54" fill="#fff200"/></g>' +
-      '<rect x="300" y="170" width="44" height="44" rx="6" fill="#111"/>' + label(322, 230, 'K', '#111') + label(120, 230, 'printing press inks', '#6b6f7c', 'start'));
-  };
 
   /* I06 — golden hour landscape */
   V.golden = function () {
@@ -925,26 +842,7 @@ var CQVisuals = (function () {
     return wrap(out + label(200, 200, 'the gap between the lines', '#6b6f7c'));
   };
 
-  /* P04 — normal map swatch */
-  V.normal = function () {
-    var out = '<rect width="400" height="240" fill="' + INK + '"/><rect x="60" y="40" width="160" height="160" rx="6" fill="#8080ff"/>';
-    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
-      var x = 80 + c * 40, y = 60 + r * 40;
-      out += '<circle cx="' + x + '" cy="' + y + '" r="14" fill="#a7a0ff"/><path d="M' + (x - 14) + ' ' + y + 'a14 14 0 0 0 28 0" fill="#6f7cf0"/>';
-    }
-    out += '<circle cx="300" cy="120" r="62" fill="#5f6579"/>';
-    for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) out += '<circle cx="' + (262 + i * 25) + '" cy="' + (82 + j * 25) + '" r="7" fill="#7a8195"/><circle cx="' + (260 + i * 25) + '" cy="' + (80 + j * 25) + '" r="3" fill="#a9aec2"/>';
-    return wrap(out + label(140, 222, 'texture', MUTE) + label(300, 222, 'looks bumpy · still low-poly', MUTE));
-  };
 
-  /* P06 — 180-degree rule, top view */
-  V.line180 = function () {
-    return wrap('<rect width="400" height="240" fill="' + INK + '"/><rect x="0" y="120" width="400" height="120" fill="' + ACT + '" fill-opacity=".05"/>' +
-      '<line x1="40" y1="120" x2="360" y2="120" stroke="' + SEL + '" stroke-width="2" stroke-dasharray="8 6"/>' +
-      '<circle cx="140" cy="120" r="18" fill="' + KEY + '"/><circle cx="260" cy="120" r="18" fill="' + ACT + '"/>' + label(140, 125, 'A', INK) + label(260, 125, 'B', INK) +
-      '<g fill="' + P3 + '" stroke="' + TXT + '" stroke-width="1.5"><path d="M160 200h30v20h-30zM190 205l12-6v22l-12-6z"/><path d="M220 200h30v20h-30zM250 205l12-6v22l-12-6z"/></g>' +
-      '<path d="M100 40l14 14M114 40l-14 14" stroke="' + NO + '" stroke-width="3"/><g fill="' + P3 + '" stroke="' + NO + '" stroke-opacity=".6"><path d="M120 30h30v20h-30z"/></g>' + label(300, 40, 'keep cameras on one side', MUTE));
-  };
 
   /* P07 — alpha cut-out over checkerboard */
   V.alpha = function () {
@@ -975,6 +873,289 @@ var CQVisuals = (function () {
       '<rect x="110" y="96" width="150" height="8" rx="4" fill="#5f6579"/><rect x="110" y="112" width="170" height="6" rx="3" fill="#3a3f55"/><rect x="110" y="124" width="140" height="6" rx="3" fill="#3a3f55"/>' +
       '<rect x="110" y="160" width="120" height="34" rx="10" fill="' + KEY + '"/>' + label(170, 182, 'BUY NOW', INK) +
       '<g fill="' + SEL + '"><circle cx="82" cy="66" r="10"/><circle cx="82" cy="177" r="10"/></g>' + label(82, 70, '1', INK) + label(82, 181, '2', INK));
+  };
+
+  /* ---------- v4.2 redraws ---------- */
+  function seq(n, i, dur) { // one-of-n discrete frame switcher (SMIL)
+    var v = []; for (var k = 0; k < n; k++) v.push(k === i ? 1 : 0);
+    return '<animate attributeName="opacity" values="' + v.join(';') + '" calcMode="discrete" dur="' + dur + 's" repeatCount="indefinite"/>';
+  }
+  function limb(x, y, a, L) { var r = a * Math.PI / 180; return [x + Math.sin(r) * L, y + Math.cos(r) * L]; }
+  function seg(p, q, w, c) { return '<line x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>'; }
+  /* side-view character. p = [thighN, shinN, thighF, shinF, armN, foreN, armF, foreF, lean] (deg from straight down, + = forward) */
+  function fig(x, y, s, p, cN, cF, skin) {
+    cN = cN || SEL; cF = cF || '#a84a12'; skin = skin || '#f0b48a';
+    var lean = (p[8] || 0) * Math.PI / 180, sh = [x + Math.sin(lean) * 34 * s, y - Math.cos(lean) * 34 * s];
+    function leg(t, sn, c) { var k = limb(x, y, t, 25 * s); return seg([x, y], k, 9 * s, c) + seg(k, limb(k[0], k[1], sn, 25 * s), 8.5 * s, c) +
+      seg(limb(k[0], k[1], sn, 25 * s), limb(limb(k[0], k[1], sn, 25 * s)[0], limb(k[0], k[1], sn, 25 * s)[1], 90, 7 * s), 6 * s, c); }
+    function arm(u, f, c) { var e = limb(sh[0], sh[1], u, 19 * s); return seg(sh, e, 7 * s, c) + seg(e, limb(e[0], e[1], f, 17 * s), 6.5 * s, c); }
+    var head = [sh[0] + Math.sin(lean) * 15 * s, sh[1] - Math.cos(lean) * 15 * s];
+    return '<g>' + arm(p[6], p[7], cF) + leg(p[2], p[3], cF) + seg([x, y], sh, 15 * s, cN) + leg(p[0], p[1], cN) +
+      '<circle cx="' + head[0].toFixed(1) + '" cy="' + head[1].toFixed(1) + '" r="' + (11 * s).toFixed(1) + '" fill="' + skin + '"/>' +
+      '<circle cx="' + (head[0] + 5 * s).toFixed(1) + '" cy="' + (head[1] - 1.5 * s).toFixed(1) + '" r="' + (1.7 * s).toFixed(1) + '" fill="' + INK + '"/>' +
+      arm(p[4], p[5], cN) + '</g>';
+  }
+
+  /* B23 — Kanizsa triangle (illusory contours) */
+  V.kanizsa = function () {
+    var A = [200, 42], B = [108, 196], C = [292, 196], r = 32;
+    function ang(p, q) { return Math.atan2(q[1] - p[1], q[0] - p[0]); }
+    function pac(p, q1, q2) {
+      var a1 = ang(p, q1), a2 = ang(p, q2);
+      return '<path d="M' + p[0] + ' ' + p[1] + ' L' + (p[0] + Math.cos(a1) * r).toFixed(1) + ' ' + (p[1] + Math.sin(a1) * r).toFixed(1) +
+        ' A' + r + ' ' + r + ' 0 1 0 ' + (p[0] + Math.cos(a2) * r).toFixed(1) + ' ' + (p[1] + Math.sin(a2) * r).toFixed(1) + ' Z" fill="' + INK + '"/>';
+    }
+    var D = [200, 226], E = [132, 92], F = [268, 92];
+    function corner(p, q1, q2) { function at(q) { return (p[0] + (q[0] - p[0]) * 0.27).toFixed(1) + ' ' + (p[1] + (q[1] - p[1]) * 0.27).toFixed(1); }
+      return '<path d="M' + at(q1) + ' L' + p[0] + ' ' + p[1] + ' L' + at(q2) + '" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linejoin="miter"/>'; }
+    return wrap('<rect width="400" height="240" fill="#f4f1ea"/>' + corner(D, E, F) + corner(E, D, F) + corner(F, D, E) +
+      pac(A, C, B) + pac(B, A, C) + pac(C, B, A));
+  };
+
+  /* A17 — frames per second: strip scrolls, stopwatch ticks one second */
+  V.fps = function () {
+    var cells = '', n = 26;
+    for (var i = 0; i < n; i++) {
+      var x = i * 40, h = Math.abs(Math.cos((i % 12) / 12 * Math.PI)) * 34;
+      cells += '<rect x="' + (x + 4) + '" y="12" width="32" height="44" rx="3" fill="#20243a"/>' +
+        '<circle cx="' + (x + 20) + '" cy="' + (50 - h).toFixed(1) + '" r="5" fill="' + KEY + '"/><line x1="' + (x + 8) + '" y1="56" x2="' + (x + 32) + '" y2="56" stroke="' + LINE + '"/>' +
+        '<rect x="' + (x + 14) + '" y="2" width="12" height="6" rx="1.5" fill="' + INK + '"/><rect x="' + (x + 14) + '" y="60" width="12" height="6" rx="1.5" fill="' + INK + '"/>';
+    }
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/>' +
+      '<g transform="translate(200 72)"><circle r="44" fill="' + P2 + '" stroke="' + TXT + '" stroke-width="5"/><rect x="-8" y="-58" width="16" height="10" rx="3" fill="' + TXT + '"/>' +
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (k) { var a = k * 30 * Math.PI / 180; return '<line x1="' + (Math.sin(a) * 34).toFixed(1) + '" y1="' + (-Math.cos(a) * 34).toFixed(1) + '" x2="' + (Math.sin(a) * 39).toFixed(1) + '" y2="' + (-Math.cos(a) * 39).toFixed(1) + '" stroke="' + MUTE + '" stroke-width="2"/>'; }).join('') +
+      '<line x1="0" y1="0" x2="0" y2="-32" stroke="' + SEL + '" stroke-width="3.5" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2s" repeatCount="indefinite"/></line>' +
+      '<circle r="5" fill="' + SEL + '"/></g>' + label(200, 140, '1 second', TXT, 'middle', 12) +
+      '<g transform="translate(0 154)"><rect x="0" y="0" width="400" height="68" fill="#111320"/><g><animateTransform attributeName="transform" type="translate" from="0 0" to="-480 0" dur="2s" repeatCount="indefinite"/>' + cells + '</g></g>' +
+      label(200, 236, 'how many frames pass in that one second?', MUTE, 'middle', 10));
+  };
+
+  /* B05 — walk cycle: 8 poses looping, the 4 key poses below */
+  V.walk = function () {
+    var P = [ // contact, down, passing, up  (near leg first)
+      [28, 18, -24, -42, -28, -12, 24, 40, 4], [20, 2, -14, -60, -18, -6, 16, 30, 6],
+      [-2, -6, 18, -44, 0, 6, 2, 16, 4], [-18, -22, 32, 22, 18, 32, -16, -6, 2]];
+    var bob = [0, 4, 0, -3], big = '', strip = '';
+    for (var i = 0; i < 8; i++) {
+      var q = P[i % 4].slice(); if (i > 3) q = [q[2], q[3], q[0], q[1], q[6], q[7], q[4], q[5], q[8]];
+      big += '<g opacity="' + (i ? 0 : 1) + '">' + seq(8, i, 0.96) + fig(150, 126 + bob[i % 4], 1.25, q) + '</g>';
+    }
+    ['contact', 'down', 'pass', 'up'].forEach(function (nm, k) { strip += fig(278 + k * 30, 166 + bob[k] * 0.5, 0.55, P[k], '#c96a2c', '#6e3a18', '#d9a37f') + label(278 + k * 30, 204, nm, MUTE, 'middle', 8); });
+    return wrap(floor(186, ACT, 0.1) + '<line x1="40" y1="194" x2="250" y2="194" stroke="' + LINE + '" stroke-width="2"/>' +
+      '<ellipse cx="152" cy="196" rx="34" ry="5" fill="#000" opacity=".45"/>' + big +
+      '<rect x="256" y="102" width="128" height="112" rx="10" fill="' + P2 + '" stroke="' + LINE + '"/>' + strip +
+      '<path d="M372 120 q8 -16 -12 -18 h-76" fill="none" stroke="' + KEY + '" stroke-width="2" stroke-dasharray="4 3"/><path d="M290 98 l-8 4 8 5" fill="none" stroke="' + KEY + '" stroke-width="2"/>' +
+      label(320, 228, 'poses repeat seamlessly', KEY, 'middle', 9));
+  };
+
+  /* B12 — particles: campfire emitter */
+  V.particles = function () {
+    var out = '';
+    for (var i = 0; i < 64; i++) {
+      var dx = ((i * 37) % 90) - 45, dy = 90 + ((i * 53) % 110), dl = ((i * 0.173) % 2.2).toFixed(2), sz = 1.2 + (i % 5) * 0.7;
+      out += '<circle class="v-part" style="--dx:' + dx + 'px;--dy:-' + dy + 'px;animation-delay:-' + dl + 's" cx="' + (196 + (i % 9)) + '" cy="178" r="' + sz.toFixed(1) + '" fill="' + ['#fff3d6', KEY, SEL, '#ffd27a'][i % 4] + '"/>';
+    }
+    var fl = id('fl');
+    return wrap('<defs>' + radial(fl, [[0, '#ffe7a8'], [0.35, '#ff9a2e'], [1, 'rgba(255,90,20,0)']], '.5', '.5') + '</defs><rect width="400" height="240" fill="#07080b"/>' + floor(196, ACT, 0.08) +
+      '<circle cx="200" cy="164" r="64" fill="url(#' + fl + ')" opacity=".35"><animate attributeName="opacity" values=".28;.42;.32;.4;.28" dur="1.3s" repeatCount="indefinite"/></circle>' +
+      '<path d="M200 118 C214 140 226 150 222 170 C220 186 180 186 178 170 C175 152 192 146 200 118Z" fill="' + SEL + '"><animate attributeName="d" dur=".9s" repeatCount="indefinite" values="M200 118 C214 140 226 150 222 170 C220 186 180 186 178 170 C175 152 192 146 200 118Z;M203 112 C218 138 228 152 222 170 C220 186 180 186 178 170 C174 150 196 140 203 112Z;M200 118 C214 140 226 150 222 170 C220 186 180 186 178 170 C175 152 192 146 200 118Z"/></path>' +
+      '<path d="M200 140 C208 152 212 160 210 172 C208 182 192 182 190 172 C188 162 196 154 200 140Z" fill="#ffd27a"/>' + out +
+      '<g stroke-linecap="round"><line x1="170" y1="190" x2="232" y2="178" stroke="#5a3a24" stroke-width="11"/><line x1="168" y1="178" x2="230" y2="190" stroke="#6e4a2e" stroke-width="11"/></g>' +
+      label(26, 30, 'emitter ▸ thousands of tiny points', MUTE, 'start', 10));
+  };
+
+  /* B21 — serifs: same letter with and without the little feet */
+  V.serif = function () {
+    var T = 'M84 46 H196 V90 H186 Q184 66 160 64 H150 V176 Q152 192 172 194 V202 H108 V194 Q128 192 130 176 V64 H120 Q96 66 94 90 H84 Z';
+    var spots = [[89, 84], [191, 84], [116, 197], [164, 197]].map(function (p, i) {
+      return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="11" fill="none" stroke="' + SEL + '" stroke-width="2.5"><animate attributeName="r" values="9;13;9" dur="1.6s" begin="' + (i * 0.2) + 's" repeatCount="indefinite"/></circle>';
+    }).join('');
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/><rect x="50" y="24" width="180" height="194" rx="12" fill="#f4f1ea"/><path d="' + T + '" fill="#14112a"/>' + spots +
+      '<rect x="250" y="24" width="120" height="194" rx="12" fill="' + P2 + '" stroke="' + LINE + '"/><path d="M262 54 H358 V76 H322 V196 H298 V76 H262 Z" fill="#8d93a8"/>' +
+      label(140, 234, 'with the little feet', KEY, 'middle', 10) + label(310, 234, 'without', MUTE, 'middle', 10));
+  };
+
+  /* I04 — print: halftone rosette under a magnifier, four unlabeled inks */
+  V.cmyk = function () {
+    var pat = id('ht'), clip = id('lens'), dots = '';
+    [['#00aeef', 0, 0], ['#ec008c', 6, 3], ['#fff200', 3, 6], ['#1a1a1a', 9, 9]].forEach(function (c, k) {
+      for (var y = 0; y < 5; y++) for (var x = 0; x < 6; x++) dots += '<circle cx="' + (262 + x * 22 + c[1]) + '" cy="' + (58 + y * 22 + c[2]) + '" r="' + (3 + ((x + y + k) % 3) * 2) + '" fill="' + c[0] + '" style="mix-blend-mode:multiply"/>';
+    });
+    return wrap('<defs><pattern id="' + pat + '" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.6" fill="#ec008c"/><circle cx="0" cy="0" r="1.4" fill="#e8b800"/></pattern>' +
+      '<clipPath id="' + clip + '"><circle cx="318" cy="104" r="64"/></clipPath></defs>' +
+      '<rect width="400" height="240" fill="' + INK + '"/><g transform="rotate(-4 120 120)"><rect x="40" y="26" width="170" height="190" rx="4" fill="#f7f5f0"/>' +
+      '<circle cx="125" cy="100" r="46" fill="url(#' + pat + ')"/><rect x="62" y="160" width="126" height="8" rx="3" fill="#c9ccd6"/><rect x="62" y="176" width="90" height="8" rx="3" fill="#c9ccd6"/></g>' +
+      '<line x1="160" y1="96" x2="258" y2="102" stroke="' + MUTE + '" stroke-dasharray="3 4"/>' +
+      '<g clip-path="url(#' + clip + ')"><rect x="250" y="36" width="140" height="140" fill="#f7f5f0"/>' + dots + '</g>' +
+      '<circle cx="318" cy="104" r="64" fill="none" stroke="' + TXT + '" stroke-width="6"/><line x1="362" y1="150" x2="388" y2="178" stroke="' + TXT + '" stroke-width="12" stroke-linecap="round"/>' +
+      ['#00aeef', '#ec008c', '#fff200', '#1a1a1a'].map(function (c, i) { return '<path d="M' + (270 + i * 26) + ' 202 q8 10 0 18 q-8 -8 0 -18z" transform="translate(0 0)" fill="' + c + '" stroke="' + LINE + '"/>'; }).join('') +
+      label(316, 236, 'printing inks', MUTE, 'middle', 9));
+  };
+
+  /* P06 — 180-degree rule, top view with safe side and wrong side */
+  V.line180 = function () {
+    function actor(x, dir, col, t) { return '<circle cx="' + x + '" cy="112" r="20" fill="' + col + '"/><path d="M' + (x + dir * 18) + ' 104 l' + (dir * 12) + ' 8 -' + (dir * 12) + ' 8z" fill="' + col + '"/>' + label(x, 117, t, INK, 'middle', 13); }
+    function cam(x, y, rot, col) { return '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')"><rect x="-15" y="-10" width="24" height="20" rx="3" fill="' + P3 + '" stroke="' + col + '" stroke-width="2"/><path d="M9 -6 l12 -7 v26 l-12 -7z" fill="' + P3 + '" stroke="' + col + '" stroke-width="2"/></g>'; }
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/><rect x="0" y="112" width="400" height="128" fill="#3ddc84" fill-opacity=".07"/><rect x="0" y="0" width="400" height="112" fill="' + NO + '" fill-opacity=".05"/>' +
+      '<line x1="20" y1="112" x2="380" y2="112" stroke="' + KEY + '" stroke-width="2.5" stroke-dasharray="10 6"/>' + label(372, 104, 'the line', KEY, 'end', 10) +
+      actor(150, 1, KEY, 'A') + actor(250, -1, ACT, 'B') +
+      cam(110, 196, -60, '#3ddc84') + cam(290, 196, -120, '#3ddc84') + cam(200, 210, -90, '#3ddc84') +
+      '<path d="M124 194 L148 140M276 194 L252 140" stroke="#3ddc84" stroke-opacity=".5" stroke-dasharray="3 4"/>' +
+      cam(200, 34, 90, NO) + '<path d="M222 22 l16 16 m0 -16 l-16 16" stroke="' + NO + '" stroke-width="3"/>' +
+      label(70, 228, 'safe side', '#3ddc84', 'middle', 10) + label(60, 36, 'crossing flips A and B', NO, 'start', 9));
+  };
+
+  /* P04 — normal map: purple-blue bump texture, applied to a low-poly ball */
+  V.normal = function () {
+    var g = id('nb'), sp = id('ns'), out = '';
+    for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) out += '<circle cx="' + (78 + c * 38) + '" cy="' + (62 + r * 38) + '" r="14" fill="url(#' + g + ')"/>';
+    var facets = '';
+    for (var k = 0; k < 8; k++) { var a = k * 45 * Math.PI / 180, b = (k + 1) * 45 * Math.PI / 180;
+      facets += '<path d="M300 120 L' + (300 + Math.cos(a) * 62).toFixed(1) + ' ' + (120 + Math.sin(a) * 62).toFixed(1) + ' L' + (300 + Math.cos(b) * 62).toFixed(1) + ' ' + (120 + Math.sin(b) * 62).toFixed(1) + 'Z" fill="none" stroke="#ffffff" stroke-opacity=".18"/>'; }
+    var bumps = '';
+    for (var i = 0; i < 5; i++) for (var j = 0; j < 5; j++) { var x = 256 + i * 22, y = 76 + j * 22; if ((x - 300) * (x - 300) + (y - 120) * (y - 120) < 2900) bumps += '<circle cx="' + x + '" cy="' + y + '" r="6" fill="#fff" opacity=".22"/><circle cx="' + (x + 1.5) + '" cy="' + (y + 1.5) + '" r="6" fill="#000" opacity=".25"/><circle cx="' + x + '" cy="' + y + '" r="5" fill="#7a8195"/>'; }
+    return wrap('<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#55a8ff"/><stop offset=".5" stop-color="#8080ff"/><stop offset="1" stop-color="#d06aff"/></linearGradient>' +
+      radial(sp, [[0, '#a9aec2'], [1, '#3a3f52']], '.35', '.3') + '</defs><rect width="400" height="240" fill="' + INK + '"/>' +
+      '<rect x="56" y="40" width="160" height="160" rx="6" fill="#8080ff"/>' + out +
+      '<path d="M226 120 h18 m-6 -6 l6 6 -6 6" stroke="' + KEY + '" stroke-width="2.5" fill="none"/>' +
+      '<polygon points="' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (k) { var a = k * 45 * Math.PI / 180; return (300 + Math.cos(a) * 62).toFixed(1) + ',' + (120 + Math.sin(a) * 62).toFixed(1); }).join(' ') + '" fill="url(#' + sp + ')"/>' + facets + bumps +
+      label(136, 222, 'texture', MUTE) + label(300, 222, 'only 8 sides · still looks bumpy', MUTE, 'middle', 10));
+  };
+
+  /* B07 — three-point lighting, top view, rim light glowing behind */
+  V.threepoint = function () {
+    function lamp(x, y, rot, col, txt, cls) {
+      var gid = id('lp');
+      return '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + col + '" stop-opacity=".45"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
+        '<g' + (cls ? ' class="' + cls + '"' : '') + ' transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')"><polygon points="8,0 96,-34 96,34" fill="url(#' + gid + ')"/><rect x="-16" y="-12" width="26" height="24" rx="5" fill="' + col + '"/></g>' +
+        label(x, y + (y > 120 ? 32 : -20), txt, col, 'middle', 11);
+    }
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/>' + floor(30, ACT, 0.06) +
+      lamp(80, 178, -36, KEY, 'key') + lamp(320, 178, -144, ACT, 'fill') + lamp(200, 34, 90, '#e8ecff', '?', 'v-pulse-soft') +
+      '<circle cx="200" cy="120" r="27" fill="' + SEL + '"/><circle cx="200" cy="120" r="27" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="40 130" transform="rotate(-140 200 120)"/>' +
+      '<circle cx="200" cy="110" r="10" fill="#f0b48a"/>' +
+      '<g transform="translate(200 214)"><rect x="-18" y="-12" width="36" height="22" rx="4" fill="' + TXT + '"/><rect x="-7" y="-20" width="14" height="9" rx="2" fill="' + TXT + '"/><circle r="6" fill="' + INK + '"/></g>' + label(232, 218, 'camera', MUTE, 'start', 10));
+  };
+
+  /* K05 — same symbol on app, bag, shirt and shop sign */
+  V.logo = function () {
+    function mark(x, y, s, d) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><circle r="12" fill="' + SEL + '"/><path d="M-5 -4 h10 l-10 9 h10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<animateTransform attributeName="transform" additive="sum" type="scale" values="1;1.18;1" dur="2.4s" begin="' + d + 's" repeatCount="indefinite"/></g>'; }
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/>' + floor(200, ACT, 0.08) +
+      '<rect x="34" y="70" width="70" height="70" rx="18" fill="#fff"/>' + mark(69, 105, 1.7, 0) + label(69, 166, 'app', MUTE) +
+      '<path d="M128 92 h66 l-6 86 h-54z" fill="#e9dcc6"/><path d="M146 92 q15 -28 30 0" fill="none" stroke="#b9a684" stroke-width="4"/>' + mark(161, 134, 1.4, 0.3) + label(161, 196, 'bag', MUTE) +
+      '<path d="M222 82 l22 -10 q14 10 28 0 l22 10 14 26 -18 8 -6 -10 v64 h-52 v-64 l-6 10 -18 -8z" fill="#2b5fd9"/>' + mark(258, 122, 1.2, 0.6) + label(258, 196, 'T-shirt', MUTE) +
+      '<rect x="322" y="54" width="56" height="34" rx="5" fill="' + P3 + '" stroke="' + LINE + '"/>' + mark(350, 71, 1, 0.9) + '<rect x="326" y="96" width="48" height="84" fill="#1a1d2c"/><rect x="336" y="120" width="28" height="60" fill="#2a2f45"/>' + label(350, 196, 'shop', MUTE) +
+      label(200, 32, 'the same little symbol, everywhere', KEY, 'middle', 11));
+  };
+
+  /* K06 — a level being planned: map, rules, enemies, goal */
+  V.gamedesign = function () {
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/><rect x="24" y="22" width="250" height="196" rx="8" fill="#f4f1ea"/>' +
+      '<g stroke="#d6d2c6">' + [52, 82, 112, 142, 172, 202].map(function (y) { return '<line x1="24" y1="' + y + '" x2="274" y2="' + y + '"/>'; }).join('') + '</g>' +
+      '<rect x="40" y="168" width="70" height="14" rx="3" fill="#6b8f5a"/><rect x="128" y="138" width="60" height="14" rx="3" fill="#6b8f5a"/><rect x="200" y="104" width="60" height="14" rx="3" fill="#6b8f5a"/>' +
+      '<path d="M60 160 q40 -60 92 -30 q30 -40 80 -36" fill="none" stroke="' + SEL + '" stroke-width="2.5" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" values="0;-22" dur="1s" repeatCount="indefinite"/></path>' +
+      '<circle cx="58" cy="158" r="8" fill="' + ACT + '"/>' + '<path d="M246 74 v30 M246 74 l18 7 -18 7" stroke="#14112a" stroke-width="2.5" fill="' + NO + '"/>' +
+      [[100, 120], [118, 112], [136, 108]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="' + KEY + '" stroke="#b07a1a"/>'; }).join('') +
+      '<path d="M150 132 l8 -10 8 10z" fill="#7a3fd1"/><circle cx="154" cy="128" r="1.4" fill="#fff"/><circle cx="162" cy="128" r="1.4" fill="#fff"/>' +
+      '<text x="36" y="44" font-family="' + MONO + '" font-size="11" fill="#5a5f73">LEVEL 1 — draft</text>' +
+      '<g font-family="' + MONO + '" font-size="11">' + [['3 lives', ACT], ['coin = +10', KEY], ['avoid spikes', NO], ['reach the flag', '#3ddc84']].map(function (r, i) {
+        return '<rect x="288" y="' + (34 + i * 46) + '" width="96" height="34" rx="7" fill="' + P2 + '" stroke="' + LINE + '"/><circle cx="302" cy="' + (51 + i * 46) + '" r="4" fill="' + r[1] + '"/><text x="312" y="' + (55 + i * 46) + '" fill="' + TXT + '">' + r[0] + '</text>'; }).join('') + '</g>' +
+      label(330, 30, 'rules', MUTE, 'middle', 9));
+  };
+
+  /* K07 — wireframe spaceship becomes a finished VFX shot */
+  V.cgi = function () {
+    var ship = 'M0 -10 L58 0 L0 10 L-18 22 L-12 0 L-18 -22 Z', boom = id('bm');
+    return wrap('<defs>' + radial(boom, [[0, '#fff6d8'], [0.3, '#ffb547'], [0.7, '#ff5a1a'], [1, 'rgba(255,60,0,0)']], '.5', '.5') + '</defs><rect width="400" height="240" fill="' + INK + '"/>' +
+      '<rect x="20" y="40" width="160" height="130" rx="8" fill="#0a0c14" stroke="' + LINE + '"/>' +
+      '<g transform="translate(92 105)"><path d="' + ship + '" fill="none" stroke="' + ACT + '" stroke-width="1.5"/><path d="M0 -10 L-12 0 L0 10 M-12 0 L58 0 M20 -6 L20 6 M38 -3 L38 3" stroke="' + ACT + '" stroke-width="1" fill="none"/></g>' + label(100, 190, 'computer model', MUTE) +
+      '<path d="M188 105 h20 m-7 -7 l7 7 -7 7" stroke="' + KEY + '" stroke-width="2.5" fill="none"/>' +
+      '<rect x="216" y="40" width="166" height="130" rx="8" fill="#140d24"/>' +
+      [[236, 58], [370, 66], [300, 50], [250, 150], [360, 156], [330, 120]].map(function (s) { return '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="1.2" fill="#fff"/>'; }).join('') +
+      '<circle cx="335" cy="80" r="30" fill="url(#' + boom + ')"><animate attributeName="r" values="10;38;10" dur="1.8s" repeatCount="indefinite"/></circle>' +
+      '<g transform="translate(270 118) rotate(-12)"><path d="' + ship + '" fill="#c9ccd6"/><path d="M0 -10 L-12 0 L0 10 Z" fill="#8d93a8"/><path d="M-18 -8 h-16 l6 8 -6 8 h16" fill="' + SEL + '"><animate attributeName="opacity" values="1;.5;1" dur=".3s" repeatCount="indefinite"/></path></g>' +
+      label(299, 190, 'final movie shot', KEY));
+  };
+
+  /* K09 — a big friendly button being tapped */
+  V.tap = function () {
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/>' +
+      '<rect x="128" y="14" width="144" height="250" rx="22" fill="#05060a" stroke="' + LINE + '" stroke-width="3"/><rect x="138" y="26" width="124" height="230" rx="14" fill="' + P2 + '"/>' +
+      '<rect x="152" y="46" width="70" height="8" rx="3" fill="' + MUTE + '"/><rect x="152" y="62" width="96" height="6" rx="3" fill="' + LINE + '"/><rect x="152" y="74" width="80" height="6" rx="3" fill="' + LINE + '"/>' +
+      '<rect x="150" y="160" width="100" height="40" rx="12" fill="' + KEY + '"/><text x="200" y="185" text-anchor="middle" font-family="' + MONO + '" font-size="12" font-weight="700" fill="' + INK + '">CONTINUE</text>' +
+      '<circle cx="214" cy="182" r="6" fill="#fff" opacity="0"><animate attributeName="r" values="6;34" dur="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="1.4s" repeatCount="indefinite"/></circle>' +
+      '<g><animateTransform attributeName="transform" type="translate" values="0 0;-6 -8;0 0" dur="1.4s" repeatCount="indefinite"/><path d="M226 192 q-6 -10 2 -14 q8 -2 12 8 l10 22 q8 18 -4 32 l-30 12 q-16 4 -24 -12 l-8 -24 q-2 -8 6 -8 q6 0 10 8z" fill="#f0b48a" stroke="#c98a62" stroke-width="2"/></g>' +
+      label(60, 120, 'easy to', MUTE, 'middle', 11) + label(60, 136, 'find + tap', KEY, 'middle', 12) +
+      '<g opacity=".5"><rect x="306" y="96" width="62" height="104" rx="10" fill="' + P2 + '" stroke="' + LINE + '"/><rect x="316" y="182" width="10" height="5" rx="1" fill="' + MUTE + '"/><rect x="330" y="182" width="10" height="5" rx="1" fill="' + MUTE + '"/></g>' + label(337, 218, 'tiny buttons?', MUTE, 'middle', 9));
+  };
+
+  /* K10 — painter's palette, four mystery colours */
+  V.paints = function () {
+    var blobs = [[150, 92, '#2e9d4f'], [206, 74, '#e02424'], [262, 92, '#7b3fb8'], [286, 146, '#ff8a1a']];
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/>' +
+      '<path d="M200 36 C290 36 352 82 340 140 C330 186 280 176 262 196 C240 220 200 214 160 210 C90 204 54 168 58 122 C64 70 120 36 200 36Z" fill="#c99a62"/><ellipse cx="118" cy="158" rx="20" ry="16" fill="' + INK + '"/>' +
+      blobs.map(function (b, i) { return '<path d="M' + b[0] + ' ' + (b[1] - 16) + ' q20 4 18 18 q-2 16 -18 16 q-18 0 -20 -14 q0 -16 20 -20z" fill="' + b[2] + '"/><circle cx="' + (b[0] - 6) + '" cy="' + (b[1] - 6) + '" r="4" fill="#fff" opacity=".35"/>' +
+        '<text x="' + b[0] + '" y="' + (b[1] + 34) + '" text-anchor="middle" font-family="' + MONO + '" font-size="11" fill="#5a3a1a">?</text>'; }).join('') +
+      '<g transform="rotate(32 300 60)"><rect x="296" y="-10" width="8" height="90" rx="3" fill="#6b4a2e"/><rect x="295" y="78" width="10" height="12" fill="#c9ccd6"/><path d="M295 90 q5 18 10 0z" fill="#e02424"/></g>' +
+      label(200, 232, 'which one can’t be mixed from others?', MUTE, 'middle', 10));
+  };
+
+  /* I01 — a user’s journey through an app: confused vs happy */
+  V.ux = function () {
+    function screen(x, col, t, i) { return '<g><rect x="' + x + '" y="70" width="64" height="104" rx="10" fill="' + P2 + '" stroke="' + col + '" stroke-width="2"/><rect x="' + (x + 10) + '" y="86" width="44" height="6" rx="3" fill="' + MUTE + '"/>' +
+      '<rect x="' + (x + 10) + '" y="148" width="44" height="14" rx="5" fill="' + col + '"><animate attributeName="opacity" values=".4;1;.4" dur="1.8s" begin="' + (i * 0.4) + 's" repeatCount="indefinite"/></rect>' + label(x + 32, 192, t, MUTE, 'middle', 10) + '</g>'; }
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/>' +
+      '<circle cx="40" cy="104" r="14" fill="#f0b48a"/><path d="M20 150 q20 -34 40 0z" fill="' + ACT + '"/>' + label(40, 176, 'person', MUTE, 'middle', 10) +
+      screen(78, ACT, 'find', 0) + screen(170, KEY, 'choose', 1) + screen(262, SEL, 'done', 2) +
+      '<g stroke="' + MUTE + '" stroke-width="2" fill="none"><path d="M146 122 h20 m-6 -5 l6 5 -6 5"/><path d="M238 122 h20 m-6 -5 l6 5 -6 5"/></g>' +
+      '<circle cx="364" cy="120" r="22" fill="' + KEY + '"/><circle cx="356" cy="114" r="2.6" fill="' + INK + '"/><circle cx="372" cy="114" r="2.6" fill="' + INK + '"/><path d="M354 126 q10 10 20 0" stroke="' + INK + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+      '<g fill="' + KEY + '">' + [0, 1, 2, 3, 4].map(function (k) { return '<path transform="translate(' + (130 + k * 30) + ' 34) scale(.9)" d="M0 -9 l2.6 6 6.4 .6 -4.8 4.3 1.4 6.3 -5.6 -3.3 -5.6 3.3 1.4 -6.3 -4.8 -4.3 6.4 -.6z"/>'; }).join('') + '</g>' +
+      label(200, 222, 'how it feels to use, from start to finish', MUTE, 'middle', 10));
+  };
+
+  /* I05 — shapes animate into a title, keyframes below */
+  V.motion = function () {
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/><rect x="40" y="20" width="320" height="150" rx="10" fill="#11131d" stroke="' + LINE + '"/>' +
+      '<circle cx="140" cy="94" r="22" fill="' + SEL + '"><animate attributeName="cx" values="60;140;140" keyTimes="0;.35;1" dur="2.6s" repeatCount="indefinite"/></circle>' +
+      '<rect x="182" y="72" width="44" height="44" rx="6" fill="' + ACT + '"><animateTransform attributeName="transform" type="rotate" values="-90 204 94;0 204 94;0 204 94" keyTimes="0;.45;1" dur="2.6s" repeatCount="indefinite"/></rect>' +
+      '<polygon points="262,72 286,116 238,116" fill="' + KEY + '"><animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.4;.55;1" dur="2.6s" repeatCount="indefinite"/></polygon>' +
+      '<rect x="120" y="128" width="0" height="16" rx="4" fill="' + TXT + '"><animate attributeName="width" values="0;0;160;160" keyTimes="0;.5;.75;1" dur="2.6s" repeatCount="indefinite"/></rect>' +
+      '<rect x="56" y="186" width="288" height="34" rx="6" fill="' + P2 + '" stroke="' + LINE + '"/><line x1="70" y1="203" x2="330" y2="203" stroke="' + LINE + '"/>' +
+      [80, 160, 220, 300].map(function (x) { return '<rect x="' + (x - 5) + '" y="198" width="10" height="10" transform="rotate(45 ' + x + ' 203)" fill="' + KEY + '"/>'; }).join('') +
+      '<line x1="70" y1="190" x2="70" y2="216" stroke="' + ACT + '" stroke-width="2"><animate attributeName="x1" values="70;330" dur="2.6s" repeatCount="indefinite"/><animate attributeName="x2" values="70;330" dur="2.6s" repeatCount="indefinite"/></line>');
+  };
+
+  /* P03 — 360° photo wraps around the scene and lights the CG ball */
+  V.hdri = function () {
+    var sky = id('sk'), ball = id('cb'), clip = id('cc');
+    function pano(x, y, w, h) {
+      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="url(#' + sky + ')"/>' +
+        '<circle cx="' + (x + w * 0.7) + '" cy="' + (y + h * 0.32) + '" r="' + (h * 0.12) + '" fill="#fff6d8"/>' +
+        '<path d="M' + x + ' ' + (y + h * 0.78) + [0.08, 0.16, 0.24, 0.34, 0.46, 0.58, 0.66, 0.8, 0.9, 1].map(function (t, i) { return ' L' + (x + w * t).toFixed(1) + ' ' + (y + h * (i % 2 ? 0.6 : 0.72)).toFixed(1); }).join('') + ' V' + (y + h) + ' H' + x + 'Z" fill="#2a2338"/>' +
+        '<rect x="' + x + '" y="' + (y + h * 0.86) + '" width="' + w + '" height="' + (h * 0.14) + '" fill="#4a3b2e"/>';
+    }
+    return wrap('<defs><linearGradient id="' + sky + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a6fd8"/><stop offset=".6" stop-color="#ffb07a"/><stop offset="1" stop-color="#ff8a4a"/></linearGradient>' +
+      radial(ball, [[0, 'rgba(255,255,255,.9)'], [0.25, 'rgba(255,255,255,0)'], [1, 'rgba(0,0,0,.55)']], '.35', '.3') + '<clipPath id="' + clip + '"><circle cx="200" cy="168" r="44"/></clipPath></defs>' +
+      '<rect width="400" height="240" fill="' + INK + '"/>' + pano(20, 14, 360, 80) +
+      '<g stroke="#fff" stroke-opacity=".25">' + [110, 200, 290].map(function (x) { return '<line x1="' + x + '" y1="14" x2="' + x + '" y2="94"/>'; }).join('') + '</g>' + label(200, 108, '360° photo of the real location', MUTE, 'middle', 10) +
+      '<path d="M60 96 Q100 168 152 168 M340 96 Q300 168 248 168" fill="none" stroke="' + KEY + '" stroke-width="1.8" stroke-dasharray="4 4"><animate attributeName="stroke-dashoffset" values="0;-16" dur="1s" repeatCount="indefinite"/></path>' +
+      '<ellipse cx="200" cy="214" rx="50" ry="8" fill="#000" opacity=".5"/><g clip-path="url(#' + clip + ')"><g transform="translate(200 168) scale(1 -1) translate(-200 -168)">' + pano(140, 124, 120, 88) + '</g></g>' +
+      '<circle cx="200" cy="168" r="44" fill="url(#' + ball + ')"/><circle cx="200" cy="168" r="44" fill="none" stroke="#c9ccd6" stroke-opacity=".4"/>' + label(300, 196, 'CG chrome ball', MUTE, 'start', 10));
+  };
+
+  /* P05 — key, ??, key: the in-between pose that shows HOW */
+  V.breakdown = function () {
+    var k1 = [6, 4, -6, -4, -8, -4, 8, 4, 0], bd = [12, 6, -10, -18, 70, 20, -40, -20, 10], k2 = [10, 4, -10, -6, 160, 170, 150, 165, -4];
+    return wrap('<rect width="400" height="240" fill="' + INK + '"/>' + floor(170, ACT, 0.08) +
+      '<rect x="20" y="22" width="110" height="150" rx="10" fill="' + P2 + '" stroke="' + LINE + '"/>' + fig(75, 128, 1.05, k1) +
+      '<rect x="145" y="22" width="110" height="150" rx="10" fill="#1f1a10" stroke="' + KEY + '" stroke-width="2" stroke-dasharray="6 4"/>' + fig(200, 128, 1.05, bd) +
+      '<path d="M178 56 q14 -26 40 -16" fill="none" stroke="' + KEY + '" stroke-width="1.6" stroke-dasharray="3 3"/>' + label(200, 40, '?', KEY, 'middle', 16) +
+      '<rect x="270" y="22" width="110" height="150" rx="10" fill="' + P2 + '" stroke="' + LINE + '"/>' + fig(325, 128, 1.05, k2) +
+      '<line x1="40" y1="206" x2="360" y2="206" stroke="' + LINE + '" stroke-width="2"/>' +
+      '<rect x="69" y="200" width="12" height="12" transform="rotate(45 75 206)" fill="' + MUTE + '"/><rect x="319" y="200" width="12" height="12" transform="rotate(45 325 206)" fill="' + MUTE + '"/>' +
+      '<rect x="194" y="200" width="12" height="12" transform="rotate(45 200 206)" fill="' + KEY + '"><animate attributeName="opacity" values="1;.35;1" dur="1.4s" repeatCount="indefinite"/></rect>' +
+      label(75, 228, 'key', MUTE) + label(325, 228, 'key', MUTE));
   };
 
   /* ---- Built-in "final render" medal for the score screen ---- */

@@ -238,32 +238,13 @@ body[data-screen="quiz"] .bg__floor { opacity: .45; }
 @media (min-width: 640px) and (max-width: 899px) { .q-layout { max-width: 640px; } }
 
 /* ======================= 4. FEEDBACK SHEET ======================= */
-.scrim { position: fixed; inset: 0; z-index: 20; background: rgba(5,6,9,.55); opacity: 0; pointer-events: none; transition: opacity .3s; }
-.scrim.is-open { opacity: 1; pointer-events: auto; }
-.sheet {
   position: fixed; z-index: 21; left: 50%; bottom: 0; width: min(560px, 100%);
   padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0;
   background: var(--ink-2); border: 1px solid var(--line-2); border-bottom: 0; box-shadow: 0 -30px 60px -20px rgba(0,0,0,.8);
   transform: translate(-50%, 110%); transition: transform .45s var(--ease); visibility: hidden;
   display: grid; grid-template-columns: auto 1fr; gap: 4px 16px;
 }
-.sheet::before { content: ''; position: absolute; left: 20px; right: 20px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--key); }
-.sheet--right::before { background: var(--act); }
-.sheet.is-open { transform: translate(-50%, 0); visibility: visible; }
-.sheet__icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; }
-.sheet__icon svg { width: 28px; height: 28px; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.sheet--right .sheet__icon { background: rgba(92,225,230,.12); } .sheet--right .sheet__icon svg { stroke: var(--act); }
-.sheet--learn .sheet__icon { background: rgba(255,181,71,.12); } .sheet--learn .sheet__icon svg { stroke: var(--key); stroke-width: 2; }
-.sheet__tag { margin: 2px 0 0; font-size: 11.5px; color: var(--mute); }
-.sheet__title { margin: 2px 0 4px; font: 800 28px/1 var(--display); letter-spacing: -.035em; font-variation-settings: 'wdth' 85; outline: none; }
-.sheet--right .sheet__title { color: var(--act); } .sheet--learn .sheet__title { color: var(--key); }
-.sheet__answer { margin: 0 0 6px; font-weight: 650; }
-.sheet__answer:empty { display: none; }
-.sheet__text { margin: 0; color: #c9cddb; font-size: 15.5px; line-height: 1.5; }
-.sheet .btn { grid-column: 1 / -1; margin-top: 14px; }
 @media (min-width: 640px) {
-  .sheet { bottom: 24px; border-radius: 22px; border-bottom: 1px solid var(--line-2); transform: translate(-50%, 130%); }
-  .sheet.is-open { transform: translate(-50%, 0); }
 }
 
 /* ============================ 5. RESULT ============================ */
@@ -867,3 +848,31 @@ body[data-screen="quiz"] .partners, body[data-screen="confirm"] .partners, body[
 
 /* sticky Submit needs a non-scrolling body: "clip" (not "hidden") keeps sideways overflow cut without breaking sticky */
 body { overflow-x: clip; }
+
+/* ---------- v4.2: Back button in the quiz, answer review, partners in the header ---------- */
+.q-actions { display: flex; gap: 10px; align-items: stretch; }
+.q-actions .btn--block { flex: 1; }
+.q-prev { flex: 0 0 auto; padding-left: 18px; padding-right: 18px; }
+.opt-card[aria-checked="true"] { border-color: var(--key); background: rgba(255,181,71,.10); }
+.opt-card[aria-checked="true"] .opt-card__key { background: var(--key); color: var(--ink); border-color: var(--key); }
+.review { margin: 24px 0 0; text-align: left; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--ink-2); }
+.review summary { cursor: pointer; padding: 14px 18px; font: 700 15px/1.3 var(--display); list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.review summary::-webkit-details-marker { display: none; }
+.review summary::after { content: '+'; font: 500 20px/1 var(--mono); color: var(--mute); }
+.review[open] summary::after { content: '−'; }
+.review__list { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 8px; }
+.rv { padding: 12px 14px; border-radius: 12px; background: var(--ink-3, #1d2030); border-left: 3px solid var(--act); }
+.rv--no { border-left-color: var(--key); }
+.rv__q { margin: 0 0 6px; font-weight: 600; line-height: 1.35; }
+.rv__n { color: var(--mute); margin-right: 8px; font-size: 12px; }
+.rv__a { margin: 0; font-size: 14px; color: #c9cddb; line-height: 1.45; }
+.rv__mark { display: inline-block; width: 18px; font-weight: 800; color: var(--act); }
+.rv--no .rv__mark { color: #ff5c6c; }
+.rv__right { padding-left: 18px; color: var(--act); }
+.rv__why { margin: 6px 0 0 18px; font-size: 13px; color: var(--mute); line-height: 1.45; }
+.topbar__partners { display: none; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 999px; background: #f4f5f8; }
+.topbar__partners img { display: block; width: auto; }
+.topbar__plbl { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: #5f6579; }
+body[data-screen="welcome"] .topbar__partners { display: flex; }
+body[data-screen="welcome"] .hud, body[data-screen="welcome"] .partners { display: none; }
+@media (max-width: 520px) { .topbar__plbl { display: none; } .topbar__partners { gap: 8px; padding: 6px 10px; } .topbar__partners img[alt="ZEE Learn"] { height: 22px; } .topbar__partners img[alt="Z Media"] { height: 17px; } }

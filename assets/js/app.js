@@ -2,7 +2,7 @@
    ZICA CREATIVE QUEST — app.js  (v4 · levels + rewards)
    welcome → about you (name · mobile · education — saved straight away)
            → pick a level (Basic / Intermediate / Pro)
-           → 10 random questions (+feedback) → result + reward ladder
+           → 10 random questions (answers revealed at the end; Back / refresh safe) → result + review + reward ladder
               ↳ level up for a bigger reward, or try again with new questions
            → email ("Continue with Google" or type it) → confirm name (locked after issue)
            → reward reveal (confetti → reward) → certificate + how to claim
@@ -28,8 +28,8 @@
   var torusA = null, torusB = null;
   var S = {
     name: '', profile: null, level: 'basic', bestLevel: '', tries: {}, finished: [],
-    attemptId: '', attemptNo: 0, questions: [], idx: 0, selected: -1,
-    locked: false, busy: false, answered: 0, result: null, startPromise: null,
+    attemptId: '', attemptNo: 0, questions: [], answers: [], pending: {}, idx: 0, selected: -1,
+    busy: false, result: null, startPromise: null,
     lead: null,            // { id, key }
     contact: null,         // { name, email, phone, national, verified, … }
     otp: null,             // only when otp_enabled (dormant)
@@ -105,6 +105,7 @@
     next.classList.add('is-active');
     document.body.setAttribute('data-screen', name);
     current = name;
+    if (RESTORABLE.indexOf(name) >= 0) store('screen', name);
     $('toast').classList.remove('is-on');
     $('hudRight').textContent = HUD[name] || '';
     if (name === 'welcome' && torusA) torusA.start();
@@ -112,6 +113,7 @@
     var f = focusId ? $(focusId) : next.querySelector('h2[tabindex="-1"], h1');
     if (f) setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }, 60);
   }
+  var RESTORABLE = ['welcome', 'about', 'level', 'quiz', 'result', 'contact', 'confirm', 'otp', 'certificate'];
   var HUD = { welcome: 'viewport · persp', about: 'scene setup', level: 'difficulty', quiz: 'timeline', result: 'render complete', contact: 'export settings',
     confirm: 'final check', otp: 'verify', certificate: 'export · pdf', error: 'render failed' };
   function showFatal(msg) { $('errText').textContent = msg; show('error', 'errTitle'); }
@@ -123,7 +125,7 @@
   }
   function applyBranding() {
     var logo = document.querySelector('.brand__logo');
-    if (logo && C.logoUrl && logo.getAttribute('src') !== C.logoUrl) logo.src = C.logoUrl;
+    if (logo && C.logoUrl && logo.getAttribute('src').replace(/\.\w+$/, '') !== C.logoUrl.replace(/\.\w+$/, '')) logo.src = C.logoUrl; // same logo in a lighter format stays
     if (C.bgImageUrl) {
       var b = new Image();
       b.onload = function () { $('bgImg').style.backgroundImage = 'url("' + C.bgImageUrl.replace(/"/g, '%22') + '")'; $('bgImg').classList.add('is-on'); };
@@ -234,6 +236,8 @@
     var sug = suggestedLevel(), pm = C.passMark || 6, n = C.totalQuestions || 10;
     $('levelCards').innerHTML = LEVELS.map(function (l, i) {
       var info = LEVEL_INFO[l], cleared = S.bestLevel && rank(l) <= rank(S.bestLevel);
+      var known = S.certificate && S.certificate.level && rank(l) <= rank(S.certificate.level) ? rewards()[i].title : '';
+      var resume = quizOpen(l) ? answeredCount() : -1;
       return '<button type="button" class="lcard lcard--' + l + (cleared ? ' is-cleared' : '') + '" data-level="' + l + '" role="listitem">' +
         '<span class="lcard__top">' + diamonds(i + 1) + (l === sug && !cleared ? '<span class="lcard__tag">suggested for you</span>' : '') +
         (cleared ? '<span class="lcard__tag lcard__tag--ok">cleared ✓</span>' : '') + '</span>' +
@@ -241,8 +245,8 @@
         '<span class="lcard__who">' + esc(info.who) + '</span>' +
         '<span class="lcard__desc">' + esc(info.desc) + '</span>' +
         '<span class="lcard__reward"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>' +
-          (i === 0 ? 'Mystery reward' : (i === 1 ? 'Bigger mystery reward' : 'Biggest mystery reward')) + ' · clear ' + pm + '/' + n + '</span>' +
-        '<span class="lcard__go">Start ' + LABEL[l] + ' →</span>' +
+          (known ? esc(known) + ' · unlocked' : (i === 0 ? 'Mystery reward' : (i === 1 ? 'Bigger mystery reward' : 'Biggest mystery reward')) + ' · clear ' + pm + '/' + n) + '</span>' +
+        '<span class="lcard__go">' + (resume >= 0 ? 'Continue ' + LABEL[l] + ' · ' + resume + '/' + S.questions.length + ' answered →' : 'Start ' + LABEL[l] + ' →') + '</span>' +
       '</button>';
     }).join('');
     show('level', 'levelTitle');
@@ -252,6 +256,11 @@
     if (c) startLevel(c.getAttribute('data-level'));
   });
   function startLevel(l) {
+    if (quizOpen(l)) { // unfinished quiz at this level: carry on from the first unanswered question
+      for (var u = 0; u < S.questions.length && S.answers[u] != null; u++);
+      S.idx = Math.min(u, S.questions.length - 1);
+      return beginQuiz(true);
+    }
     S.level = LEVELS.indexOf(l) >= 0 ? l : 'basic';
     S.tries[S.level] = (S.tries[S.level] || 0) + 1;
     startAttempt();
@@ -259,30 +268,41 @@
   }
 
   /* ============================== 3. QUIZ ============================== */
+  // Answers are saved as you go but only revealed at the end, so a student can step back,
+  // change an answer, refresh or close the tab, and carry on from the same question.
   function startAttempt() {
     S.attemptNo = (Number(recall('attempts')) || 0) + 1;
     store('attempts', S.attemptNo);
     var seen = kept('seen_' + S.level) || [];
+    S.attemptId = ''; S.questions = []; S.answers = []; S.idx = 0; S.pending = {};
     S.startPromise = API.call('start', { level: S.level, seen: seen, src: BOOT.src, campaign: BOOT.campaign, device: device(), attemptNo: S.attemptNo })
       .then(function (res) {
         S.attemptId = res.attemptId;
         S.questions = res.questions || [];
         keep('seen_' + S.level, seen.concat(S.questions.map(function (q) { return q.id; })).slice(-80));
         CQVisuals.preload(S.questions.map(function (q) { return q.asset; }));
+        saveQuiz();
         return res;
       });
     S.startPromise.catch(function () {});
     return S.startPromise;
   }
+  function saveQuiz() {
+    store('quiz', S.attemptId && S.questions.length ? { attemptId: S.attemptId, attemptNo: S.attemptNo, level: S.level, questions: S.questions, answers: S.answers, idx: S.idx } : null);
+  }
+  function quizOpen(l) { return !!(S.attemptId && S.questions.length && S.finished.indexOf(S.attemptId) < 0 && (!l || S.level === l)); }
+  function answeredCount() { var n = 0; for (var i = 0; i < S.questions.length; i++) if (S.answers[i] != null) n++; return n; }
 
-  function beginQuiz() {
+  function beginQuiz(resume) {
     var n = C.totalQuestions || 10;
-    S.idx = 0; S.selected = -1; S.locked = false; S.answered = 0; S.result = null;
+    if (!resume) { S.idx = 0; S.answers = []; }
+    S.result = null;
     show('quiz', 'qCount');
+    $('qCategory').textContent = LABEL[S.level] + ' level';
+    if (resume && S.questions.length) { buildStrip(S.questions.length); renderQuestion(); return; }
     $('qLoading').hidden = false;
     $('qLayout').hidden = true;
     setCount(0, n);
-    $('qCategory').textContent = LABEL[S.level] + ' level';
     $('qCheer').innerHTML = greetingLine();
     buildStrip(n);
     (S.startPromise || startAttempt()).then(function () {
@@ -293,12 +313,12 @@
   }
 
   function greetingLine() {
-    return firstName() ? 'Hi <strong>' + esc(firstName()) + '</strong>! Ready to explore your creative side?' : 'Ready to explore your creative side?';
+    return firstName() ? 'Hi <strong>' + esc(firstName()) + '</strong>! Answers are revealed at the end — trust your eye.' : 'Answers are revealed at the end — trust your eye.';
   }
-  var CHEERS = ['You\'re making progress — keep going!', 'Nice rhythm. Keep it rolling!', 'Every answer teaches you something new.', 'Trust your eye — artists do.', 'Look closely — the details tell the story.'];
+  var CHEERS = ['You\'re making progress — keep going!', 'Nice rhythm. Keep it rolling!', 'Changed your mind? Tap Back anytime.', 'Trust your eye — artists do.', 'Look closely — the details tell the story.'];
   function cheerFor(i, total) {
     if (i === 0) return greetingLine();
-    if (i === total - 1) return 'Final question — you\'re almost there!';
+    if (i === total - 1) return 'Final question — then we reveal your score!';
     if (i === Math.floor(total / 2)) return 'Halfway there' + (firstName() ? ', ' + esc(firstName()) : '') + ' — nice work!';
     return CHEERS[i % CHEERS.length];
   }
@@ -308,33 +328,32 @@
     $('qCount').innerHTML = '<span class="q-count__n">' + pad2(i + 1) + '</span><span class="q-count__of">/ ' + total + '</span>';
     $('qCount').setAttribute('aria-label', 'Question ' + (i + 1) + ' of ' + total);
   }
-  var results = [];
   function buildStrip(n) {
     var html = '';
-    for (var i = 0; i < n; i++) html += '<i class="tl__key" style="left:' + (n > 1 ? (i / (n - 1) * 100) : 0).toFixed(3) + '%"></i>';
+    for (var i = 0; i < n; i++) html += '<i class="tl__key" data-i="' + i + '" style="left:' + (n > 1 ? (i / (n - 1) * 100) : 0).toFixed(3) + '%"></i>';
     $('tlKeys').innerHTML = html;
     $('tl').setAttribute('aria-valuemax', String(n));
-    results = [];
     updateStrip();
   }
   function updateStrip() {
-    var keys = $('tlKeys').children, n = keys.length;
+    var keys = $('tlKeys').children, n = keys.length, done = answeredCount();
     for (var i = 0; i < n; i++) {
-      keys[i].classList.toggle('is-done', i < S.answered && results[i] !== true);
-      keys[i].classList.toggle('is-right', i < S.answered && results[i] === true);
-      keys[i].classList.toggle('is-now', i === S.idx && i >= S.answered);
+      keys[i].classList.toggle('is-right', S.answers[i] != null && i !== S.idx);
+      keys[i].classList.toggle('is-done', false);
+      keys[i].classList.toggle('is-now', i === S.idx);
     }
     var pos = n > 1 ? (Math.min(S.idx, n - 1) / (n - 1) * 100) : 0;
     $('tlHead').style.left = pos + '%';
     $('tlHead').setAttribute('data-f', 'f' + pad2(Math.min(S.idx + 1, n)));
-    $('tlFill').style.width = (n > 1 ? (Math.max(0, S.answered - 1) / (n - 1) * 100) : 0) + '%';
-    $('tl').setAttribute('aria-valuenow', String(S.answered));
-    $('tl').setAttribute('aria-valuetext', S.answered + ' of ' + n + ' answered');
+    $('tlFill').style.width = pos + '%';
+    $('tl').setAttribute('aria-valuenow', String(done));
+    $('tl').setAttribute('aria-valuetext', done + ' of ' + n + ' answered');
   }
 
   function renderQuestion() {
-    var q = S.questions[S.idx], total = S.questions.length;
-    S.selected = -1; S.locked = false;
+    clearTimeout(advanceTimer);
+    var q = S.questions[S.idx], total = S.questions.length, sel = S.answers[S.idx];
+    S.selected = sel == null ? -1 : sel;
     $('qLoading').hidden = true;
     $('qLayout').hidden = false;
     setCount(S.idx, total);
@@ -353,20 +372,24 @@
     var opts = $('opts');
     opts.className = 'opts' + (short && q.options.length === 4 ? ' opts--grid' : '');
     opts.innerHTML = q.options.map(function (o, i) {
-      return '<button type="button" class="opt-card" role="radio" aria-checked="false" data-i="' + i + '" tabindex="' + (i === 0 ? '0' : '-1') + '">' +
+      return '<button type="button" class="opt-card" role="radio" aria-checked="' + (i === S.selected) + '" data-i="' + i + '" tabindex="' + ((S.selected < 0 ? i === 0 : i === S.selected) ? '0' : '-1') + '">' +
         '<span class="opt-card__key">' + LETTERS[i] + '</span><span class="opt-card__text">' + esc(o) + '</span></button>';
     }).join('');
-    var btn = $('btnSubmit');
-    btn.textContent = 'Submit & Continue';
-    btn.classList.add('is-dim');
+    var last = S.idx >= total - 1, btn = $('btnSubmit');
+    btn.textContent = last ? 'Finish & See My Score' : 'Next Question →';
+    btn.classList.toggle('is-dim', S.selected < 0);
     busy(btn, false);
+    $('btnPrev').hidden = S.idx === 0;
     updateStrip();
-    setTimeout(function () { $('qText').focus({ preventScroll: true }); }, 40);
+    saveQuiz();
+    setTimeout(function () { try { $('qText').focus({ preventScroll: true }); } catch (e) {} }, 40);
   }
 
+  var advanceTimer = null;
   function select(i) {
-    if (S.locked) return;
+    if (S.busy) return;
     S.selected = i;
+    S.answers[S.idx] = i;
     var cards = $('opts').querySelectorAll('.opt-card');
     for (var k = 0; k < cards.length; k++) {
       cards[k].setAttribute('aria-checked', k === i ? 'true' : 'false');
@@ -374,6 +397,25 @@
     }
     $('btnSubmit').classList.remove('is-dim');
     $('qNudge').textContent = '';
+    saveQuiz();
+    sendAnswer(S.idx);
+    updateStrip();
+    clearTimeout(advanceTimer);
+    if (S.idx < S.questions.length - 1) advanceTimer = setTimeout(nextQuestion, 420);
+    else setTimeout(function () { try { $('btnSubmit').focus({ preventScroll: true }); } catch (e) {} }, 60);
+  }
+  /** Saves one answer in the background; the newest choice always wins. */
+  function sendAnswer(i, retry) {
+    var q = S.questions[i], choice = S.answers[i], attempt = S.attemptId;
+    if (!q || choice == null) return Promise.resolve();
+    var p = API.call('answer', { attemptId: attempt, qid: q.id, choice: choice }).catch(function (err) {
+      if (isExpired(err) || attempt !== S.attemptId) throw err;
+      if (!retry) return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return S.answers[i] === choice ? sendAnswer(i, true) : null; });
+      throw err;
+    });
+    S.pending[q.id] = p;
+    p.catch(function () {});
+    return p;
   }
   $('opts').addEventListener('click', function (e) {
     var card = e.target.closest('.opt-card');
@@ -385,92 +427,46 @@
     e.preventDefault();
     var dir = (e.key === 'ArrowDown' || e.key === 'ArrowRight') ? 1 : -1;
     var i = ((S.selected < 0 ? (dir > 0 ? -1 : 0) : S.selected) + dir + n) % n;
-    select(i);
-    $('opts').children[i].focus();
+    S.selected = i;
+    var cards = $('opts').querySelectorAll('.opt-card');
+    for (var k = 0; k < cards.length; k++) cards[k].setAttribute('tabindex', k === i ? '0' : '-1');
+    cards[i].focus();
   });
-  $('btnSubmit').addEventListener('click', submitCurrent);
+  $('btnSubmit').addEventListener('click', nextQuestion);
+  $('btnPrev').addEventListener('click', prevQuestion);
 
-  function submitCurrent() {
-    if (S.busy || S.locked) return;
-    if (S.selected < 0) {
+  function prevQuestion() {
+    if (S.busy || S.idx === 0) return;
+    S.idx -= 1;
+    renderQuestion();
+  }
+  function nextQuestion() {
+    clearTimeout(advanceTimer);
+    if (S.busy || current !== 'quiz') return;
+    if (S.answers[S.idx] == null) {
       $('qNudge').textContent = 'Pick an option first — any guess is fine!';
       var opts = $('opts');
       opts.classList.remove('shake'); void opts.offsetWidth; opts.classList.add('shake');
       return;
     }
-    var q = S.questions[S.idx], btn = $('btnSubmit');
+    if (S.idx < S.questions.length - 1) { S.idx += 1; renderQuestion(); return; }
+    finishQuiz();
+  }
+
+  function finishQuiz(again) {
+    var btn = $('btnSubmit');
     S.busy = true; busy(btn, true);
-    API.call('answer', { attemptId: S.attemptId, qid: q.id, choice: S.selected }).then(function (res) {
-      S.busy = false; busy(btn, false);
-      S.locked = true;
-      S.answered = Math.max(S.answered, S.idx + 1);
-      results[S.idx] = !!res.correct;
-      markAnswer(res);
-      updateStrip();
-      openSheet(res);
-    }).catch(function (err) {
-      S.busy = false; busy(btn, false);
-      if (isExpired(err)) return restartExpired();
-      toast(errText(err));
-    });
-  }
-
-  function markAnswer(res) {
-    var opts = $('opts');
-    opts.classList.add('is-locked');
-    var cards = opts.querySelectorAll('.opt-card');
-    for (var k = 0; k < cards.length; k++) {
-      cards[k].classList.toggle('is-correct', k === res.correctIndex);
-      cards[k].classList.toggle('is-chosen', k === res.chosenIndex);
-      cards[k].setAttribute('aria-disabled', 'true');
-    }
-  }
-
-  /* ------------------------- 4. feedback sheet ------------------------- */
-  var RIGHT = ['Correct!', 'Spot on!', 'Nailed it!', 'Exactly right!'];
-  var LEARN = ['Good try!', 'Nice guess!', 'Good thinking!'];
-  var ICON_RIGHT = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  var ICON_LEARN = '<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0012 3z"/></svg>';
-
-  function openSheet(res) {
-    var sheet = $('sheet'), right = !!res.correct;
-    sheet.classList.toggle('sheet--right', right);
-    sheet.classList.toggle('sheet--learn', !right);
-    $('fbIcon').innerHTML = right ? ICON_RIGHT : ICON_LEARN;
-    var pool = right ? RIGHT : LEARN;
-    $('fbTitle').textContent = pool[S.idx % pool.length];
-    $('fbTag').textContent = right ? 'keyframe ' + pad2(S.idx + 1) + ' · set' : 'keyframe ' + pad2(S.idx + 1) + ' · learned';
-    $('fbAnswer').textContent = right ? '' : 'The answer is: ' + res.correctText;
-    $('fbText').textContent = res.explanation || '';
-    $('btnNext').textContent = S.idx >= S.questions.length - 1 ? 'See My Score' : 'Next Question';
-    busy($('btnNext'), false);
-    $('scrim').classList.add('is-open');
-    sheet.classList.add('is-open');
-    sheet.setAttribute('aria-hidden', 'false');
-    setTimeout(function () { $('btnNext').focus({ preventScroll: true }); }, 350);
-  }
-  function closeSheet() {
-    $('sheet').classList.remove('is-open');
-    $('sheet').setAttribute('aria-hidden', 'true');
-    $('scrim').classList.remove('is-open');
-  }
-  $('btnNext').addEventListener('click', nextQuestion);
-
-  function nextQuestion() {
-    if (S.busy) return;
-    if (S.idx < S.questions.length - 1) {
-      closeSheet();
-      S.idx += 1;
-      setTimeout(renderQuestion, 120);
-      return;
-    }
-    S.busy = true; busy($('btnNext'), true);
-    API.call('finish', { attemptId: S.attemptId }).then(function (res) {
+    var waits = Object.keys(S.pending).map(function (k) { return S.pending[k].catch(function () {}); });
+    Promise.all(waits).then(function () { return API.call('finish', { attemptId: S.attemptId }); }).then(function (res) {
       S.busy = false;
       if (res.incomplete) {
-        busy($('btnNext'), false);
         var at = S.questions.findIndex(function (q) { return q.id === res.missing[0]; });
-        closeSheet();
+        if (!again && at >= 0 && S.answers[at] != null) { // answer was chosen but never reached us — resend, then retry once
+          busy(btn, false);
+          res.missing.forEach(function (id) { var j = S.questions.findIndex(function (q) { return q.id === id; }); if (j >= 0) sendAnswer(j); });
+          return finishQuiz(true);
+        }
+        busy(btn, false);
         S.idx = Math.max(0, at);
         renderQuestion();
         toast('One question still needs an answer.');
@@ -480,33 +476,33 @@
       res.level = res.level || S.level;
       if (S.finished.indexOf(S.attemptId) < 0) S.finished.push(S.attemptId);
       if (res.passed && rank(res.level) > rank(S.bestLevel)) S.bestLevel = res.level;
+      store('quiz', null);
       saveSession();
-      closeSheet();
       showResult();
       if (S.lead) API.call('link', { attemptId: S.attemptId, leadId: S.lead.id, leadKey: S.lead.key }).catch(function () {});
     }).catch(function (err) {
-      S.busy = false; busy($('btnNext'), false);
+      S.busy = false; busy(btn, false);
       if (isExpired(err)) return restartExpired();
       toast(errText(err));
     });
   }
 
   function restartExpired() {
-    closeSheet();
     toast('Your quest timed out, so we started a fresh one.');
+    store('quiz', null);
     startAttempt();
     beginQuiz();
   }
 
   document.addEventListener('keydown', function (e) {
-    if (current !== 'quiz' || e.altKey || e.ctrlKey || e.metaKey) return;
-    var sheetOpen = $('sheet').classList.contains('is-open');
-    if (sheetOpen && (e.key === 'Enter' || e.key === ' ') && document.activeElement !== $('btnNext')) { e.preventDefault(); nextQuestion(); return; }
-    if (sheetOpen || S.locked) return;
+    if (current !== 'quiz' || e.altKey || e.ctrlKey || e.metaKey || S.busy) return;
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     var map = { '1': 0, '2': 1, '3': 2, '4': 3, A: 0, B: 1, C: 2, D: 3 };
     var k = e.key.toUpperCase();
     if (map[k] !== undefined && map[k] < $('opts').children.length) { select(map[k]); return; }
-    if (e.key === 'Enter' && document.activeElement && document.activeElement.classList.contains('opt-card')) { e.preventDefault(); submitCurrent(); }
+    if (e.key === 'Enter' && document.activeElement && document.activeElement.classList.contains('opt-card')) { e.preventDefault(); select(Number(document.activeElement.getAttribute('data-i'))); return; }
+    if (e.key === 'Enter' && document.activeElement === $('btnSubmit')) return;
+    if (e.key === 'Enter') { e.preventDefault(); nextQuestion(); }
   });
 
   /* ============================ 5. RESULT ============================ */
@@ -525,10 +521,7 @@
     else if ((S.tries[lv] || 0) < 2) msg = 'You needed ' + pm + ' correct answers to clear ' + LABEL[lv] + '. Try again with ' + r.total + ' new questions — you\'ve got this.';
     else msg = 'You needed ' + pm + ' correct answers to clear ' + LABEL[lv] + '. Grab your certificate now — you can come back and play again anytime.';
     $('resMsg').textContent = msg;
-    $('recap').innerHTML = (r.recap || []).map(function (it) {
-      return '<li><span class="recap__dot' + (it.correct ? ' is-ok' : '') + '" aria-hidden="true"></span>' + esc(it.topic) +
-        '<span class="sr-only">' + (it.correct ? ' (answered correctly)' : ' (learned)') + '</span></li>';
-    }).join('');
+    paintReview(r);
     $('keystrip').innerHTML = (r.recap || []).map(function (it, i) { return '<i class="' + (it.correct ? 'is-right' : '') + '" style="--i:' + i + '"></i>'; }).join('');
     paintLadder(lv, passed);
     paintResultActions(lv, passed);
@@ -542,6 +535,19 @@
       renderPercent(1600, passed ? 100 : 60);
       if (passed) confetti();
     }, 250);
+  }
+  /** All answers, revealed together at the end: theirs, the right one, and why. */
+  function paintReview(r) {
+    var list = r.review || [];
+    $('reviewBox').hidden = !list.length;
+    $('reviewSum').textContent = 'See all ' + list.length + ' answers · ' + r.score + ' right';
+    $('reviewList').innerHTML = list.map(function (it, i) {
+      var ok = it.chosen === it.correct, mine = it.options[it.chosen], right = it.options[it.correct];
+      return '<li class="rv ' + (ok ? 'rv--ok' : 'rv--no') + '"><p class="rv__q"><span class="rv__n mono">' + pad2(i + 1) + '</span>' + esc(it.text) + '</p>' +
+        '<p class="rv__a"><span class="rv__mark" aria-hidden="true">' + (ok ? '✓' : '✗') + '</span>Your answer: <b>' + esc(mine == null ? '—' : mine) + '</b>' + (ok ? '' : '<br><span class="rv__right">Correct: <b>' + esc(right) + '</b></span>') + '</p>' +
+        (it.explanation ? '<p class="rv__why">' + esc(it.explanation) + '</p>' : '') + '</li>';
+    }).join('');
+    $('reviewBox').open = false;
   }
   function paintLadder(lv, passed) {
     var pm = passMark();
@@ -857,7 +863,7 @@
 
   function saveSession() {
     store('lead', S.lead); store('contact', S.contact); store('cert', S.certificate); store('profile', S.profile);
-    store('best', S.bestLevel); store('finished', S.finished); store('tries', S.tries);
+    store('best', S.bestLevel); store('finished', S.finished); store('tries', S.tries); store('result', S.result);
   }
 
   /* ========================= 8. CONFIRM DETAILS ========================= */
@@ -1220,7 +1226,54 @@
   S.finished = recall('finished') || [];
   S.tries = recall('tries') || {};
   if (S.profile) S.name = S.profile.name || '';
+  S.result = recall('result');
   S.google = recall('google');
   if (S.google && googleExpired()) { S.google = null; store('google', null); }
+  restoreScreen();
   handleAuthReturn();
+  armBack();
+
+  /** A refresh or reopened tab lands back on the same screen (and the same question). */
+  function restoreScreen() {
+    var q = recall('quiz'), scr = recall('screen');
+    if (q && q.attemptId && (S.finished || []).indexOf(q.attemptId) < 0) {
+      S.attemptId = q.attemptId; S.attemptNo = q.attemptNo || 1; S.level = q.level || 'basic';
+      S.questions = q.questions || []; S.answers = q.answers || []; S.idx = Math.min(q.idx || 0, Math.max(0, S.questions.length - 1));
+    }
+    if (!S.profile || !scr || scr === 'welcome') return;
+    try {
+      if (scr === 'quiz' && quizOpen()) return beginQuiz(true);
+      if (scr === 'certificate' && S.certificate) return paintCertificate(false);
+      if (scr === 'result' && S.result) return showResult();
+      if (scr === 'contact' && (S.result || S.bestLevel)) return openContact();
+      if ((scr === 'confirm' || scr === 'otp') && S.contact && S.contact.email) return openConfirm();
+      if (scr === 'about') return openAbout();
+      showLevel();
+    } catch (e) { if (window.console) console.error(e); }
+  }
+
+  /* Phone / browser Back steps back one screen inside the quest instead of leaving it
+     (one spare history entry is kept; on the welcome screen Back leaves as normal). */
+  function armBack() { try { history.pushState({ cq: 1 }, ''); } catch (e) {} }
+  window.addEventListener('popstate', function () {
+    if (current === 'welcome' && !$('reveal').classList.contains('is-open')) { history.back(); return; }
+    armBack();
+    goBack();
+  });
+  function goBack() {
+    if ($('reveal').classList.contains('is-open')) { $('btnRevealNext').click(); return; }
+    if (S.busy) return;
+    switch (current) {
+      case 'about': show('welcome'); break;
+      case 'level': openAbout(); break;
+      case 'quiz': if (S.idx > 0) prevQuestion(); else showLevel(); break;
+      case 'contact':
+        if (!$('leadForm').hidden && googleAvailable()) $('btnBackScore').click(); else backToScore();
+        break;
+      case 'confirm': backToScore(); break;
+      case 'otp': openConfirm(); break;
+      case 'result': case 'certificate': showLevel(); break;
+      default: show('welcome');
+    }
+  }
 })();
