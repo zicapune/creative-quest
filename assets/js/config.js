@@ -61,7 +61,7 @@ window.CQ_CONFIG = {
       body: 'for taking part in the ZICA Creative Quest — a visual challenge across animation, VFX, gaming, design, fine arts and filmmaking.',
       showScore: false,
       theme: 'light',
-      bgUrl: 'assets/img/certificate-bg.jpg',
+      bgUrl: '', // optional background image; none by default
       logoUrl: 'assets/img/cert-logo.png',
       logo2Url: 'assets/img/cert-logo-2.png',
       logo3Url: 'assets/img/zmedia.png',

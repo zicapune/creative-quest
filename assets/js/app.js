@@ -211,6 +211,7 @@
         return;
       }
       if (res.leadId) S.lead = { id: res.leadId, key: res.leadKey };
+      if (res.known) toast('This number was used before with a Google sign-in. At the end, continue with that same Google account — or use a different number.', 8000);
       S.profile = { name: name, phone: indianMobile($('aPhone').value), education: edu };
       S.name = name;
       saveSession();
@@ -653,6 +654,14 @@
     var em = $('fEmail');
     if (g) {
       $('gEmailLine').textContent = S.google.email;
+      if (!$('btnGoogleSwitch')) {
+        $('gBadge').insertAdjacentHTML('beforeend', '<button type="button" class="gbadge__switch" id="btnGoogleSwitch">Not you?</button>');
+        $('btnGoogleSwitch').addEventListener('click', function () {
+          S.google = null; store('google', null);
+          $('fEmail').value = ''; $('fEmail').readOnly = false;
+          openContact();
+        });
+      }
       em.value = S.google.email;
       em.readOnly = true; em.setAttribute('aria-readonly', 'true');
     } else {

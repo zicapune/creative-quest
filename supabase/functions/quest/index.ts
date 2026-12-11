@@ -480,7 +480,7 @@ async function actLead(b: Any) {
   }
   if (leadRow?.conflict) {
     return { ok: false, errors: { [leadRow.conflict]: leadRow.conflict === 'phone'
-      ? 'This mobile number is already registered with a Google account. Use "Continue with Google" with that same account.'
+      ? 'This mobile number was already used with a different Google account. Sign in with that same Google account, or go back and use another number.'
       : 'This email is already registered with Google. Use "Continue with Google" with that account.' } };
   }
 
@@ -1042,15 +1042,16 @@ async function buildCertificatePdf(c: Record<string, string>, cert: Any): Promis
   };
 
   // Logo top-left (otherwise institute name as text); partner logo top-right
+  // (sized with breathing room; ZEE Learn is centred on the ZICA logo's height)
   if (logo) {
-    const { w, h } = fitBox(logo, 230, 72);
-    page.drawImage(logo, { x: 58, y: H - 50 - h, width: w, height: h });
+    const { w, h } = fitBox(logo, 180, 54);
+    page.drawImage(logo, { x: 62, y: H - 54 - h, width: w, height: h });
   } else {
-    page.drawText(stripForFont(c.institute_name || 'ZICA Pune', fontB), { x: 58, y: H - 76, size: 15, font: fontB, color: ink });
+    page.drawText(stripForFont(c.institute_name || 'ZICA Pune', fontB), { x: 62, y: H - 76, size: 15, font: fontB, color: ink });
   }
   if (logo2) {
-    const { w, h } = fitBox(logo2, 150, 56);
-    page.drawImage(logo2, { x: W - 58 - w, y: H - 50 - h, width: w, height: h });
+    const { w, h } = fitBox(logo2, 118, 44);
+    page.drawImage(logo2, { x: W - 62 - w, y: H - 81 - h / 2, width: w, height: h });
   }
 
   // Title block
@@ -1113,10 +1114,10 @@ async function buildCertificatePdf(c: Record<string, string>, cert: Any): Promis
 
   // Branding partner (Z Media), between the signature and the QR
   if (logo3) {
-    const { w, h } = fitBox(logo3, 104, 34);
+    const { w, h } = fitBox(logo3, 84, 26);
     const cx = 612;
-    page.drawText('BRANDING PARTNER', { x: cx - fontS.widthOfTextAtSize('BRANDING PARTNER', 6.5) / 2, y: 108, size: 6.5, font: fontS, color: soft });
-    page.drawImage(logo3, { x: cx - w / 2, y: 98 - h, width: w, height: h });
+    page.drawText('BRANDING PARTNER', { x: cx - fontS.widthOfTextAtSize('BRANDING PARTNER', 6.5) / 2, y: 104, size: 6.5, font: fontS, color: soft });
+    page.drawImage(logo3, { x: cx - w / 2, y: 96 - h, width: w, height: h });
   }
 
   // Bottom-right: QR to the public verification page

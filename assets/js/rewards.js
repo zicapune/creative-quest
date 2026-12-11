@@ -1,14 +1,14 @@
 /* =====================================================================
    ZICA CREATIVE QUEST — rewards.js
    Reward artwork for the reveal + certificate screens.
-   Uses PNGs from assets/img when they exist (reward-tablet.png + reward-pen.png,
-   reward-genai.png, reward-studio.png), otherwise the built-in vector art below.
+   Uses the images in assets/img when they exist (reward-tablet.webp + reward-pen.webp,
+   reward-genai.webp, reward-studio.webp), otherwise the built-in vector art below.
    Everything is generic: no brands, no logos.
    ===================================================================== */
 window.CQRewards = (function () {
   'use strict';
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var PNG = { tablet: 'assets/img/reward-tablet.png', pen: 'assets/img/reward-pen.png', genai: 'assets/img/reward-genai.png', studio: 'assets/img/reward-studio.png' };
+  var PNG = { tablet: 'assets/img/reward-tablet.webp', pen: 'assets/img/reward-pen.webp', genai: 'assets/img/reward-genai.webp', studio: 'assets/img/reward-studio.webp' };
 
   var TABLET = '<svg class="rart__tablet-svg" viewBox="0 0 360 240" aria-hidden="true"><defs>' +
     '<linearGradient id="tbBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2d36"/><stop offset=".45" stop-color="#16181e"/><stop offset="1" stop-color="#0b0c10"/></linearGradient>' +

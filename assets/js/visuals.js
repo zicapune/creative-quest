@@ -956,9 +956,16 @@ var CQVisuals = (function () {
 
   /* P08 — chiaroscuro */
   V.chiaro = function () {
-    var g = id('c');
-    return wrap('<defs>' + radial(g, [[0, '#fff3dc'], [.35, '#c98a4a'], [.7, '#2a1a10'], [1, '#050404']], .3, .28) + '</defs><rect width="400" height="240" fill="#050404"/>' +
-      '<circle cx="200" cy="120" r="80" fill="url(#' + g + ')"/><path d="M40 0l120 90" stroke="#fff3dc" stroke-opacity=".08" stroke-width="60"/>' + label(370, 226, 'light vs dark', '#6b5a48', 'end'));
+    var g = id('c'), cone = id('k'), blur = id('b'), sh = id('s');
+    return wrap('<defs>' + radial(g, [[0, '#fff6e2'], [.28, '#e0a25c'], [.62, '#3a2414'], [1, '#070505']], .32, .3) +
+      '<linearGradient id="' + cone + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9c4" stop-opacity=".55"/><stop offset=".55" stop-color="#ffcf8a" stop-opacity=".12"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></linearGradient>' +
+      '<filter id="' + blur + '" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>' +
+      '<radialGradient id="' + sh + '" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".85"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="400" height="240" fill="#050404"/>' +
+      '<path d="M0 0 L120 0 L300 240 L120 240 Z" fill="url(#' + cone + ')" filter="url(#' + blur + ')" class="v-pulse-soft"/>' +
+      '<ellipse cx="248" cy="204" rx="92" ry="14" fill="url(#' + sh + ')"/>' +
+      '<circle cx="200" cy="128" r="68" fill="url(#' + g + ')"/>' +
+      '<path d="M0 214 H400" stroke="#2a1d14" stroke-width="1"/>' + label(372, 228, 'one light · deep shadow', '#7a6650', 'end'));
   };
 
   /* P09 — visual hierarchy card */

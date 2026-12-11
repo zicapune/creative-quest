@@ -400,10 +400,10 @@ body[data-screen="quiz"] .bg__floor { opacity: .45; }
 .cert__bg .ring1, .cert__bg .ring2 { border-radius: 50%; border: calc(var(--u) * 1) solid; opacity: .55; }
 .cert__bg .ring1 { width: calc(var(--u) * 88); height: calc(var(--u) * 88); right: calc(var(--u) * 52); top: calc(var(--u) * 60); border-color: #5ce1e6; }
 .cert__bg .ring2 { width: calc(var(--u) * 56); height: calc(var(--u) * 56); right: calc(var(--u) * 68); top: calc(var(--u) * 76); border-color: #ff7a1a; }
-.cert__logo { left: calc(var(--u) * 58); top: calc(var(--u) * 50); height: calc(var(--u) * 72); display: flex; align-items: center; }
-.cert__logo img { height: 100%; max-width: calc(var(--u) * 230); object-fit: contain; object-position: left center; }
-.cert__logo2 { right: calc(var(--u) * 58); top: calc(var(--u) * 50); height: calc(var(--u) * 56); }
-.cert__logo2 img { height: 100%; max-width: calc(var(--u) * 150); object-fit: contain; object-position: right center; display: block; }
+.cert__logo { left: calc(var(--u) * 62); top: calc(var(--u) * 54); height: calc(var(--u) * 54); display: flex; align-items: center; }
+.cert__logo img { height: 100%; max-width: calc(var(--u) * 180); object-fit: contain; object-position: left center; }
+.cert__logo2 { right: calc(var(--u) * 62); top: calc(var(--u) * 59); height: calc(var(--u) * 44); }
+.cert__logo2 img { height: 100%; max-width: calc(var(--u) * 118); object-fit: contain; object-position: right center; display: block; }
 .cert.has-logo2 .cert__bg .ring1, .cert.has-logo2 .cert__bg .ring2 { display: none; }
 .cert__inst { font-weight: 700; color: #0d0e13; white-space: nowrap; }
 .cert__title, .cert__presented, .cert__name, .cert__signame, .cert__sigtitle, .cert__score { left: 0; right: 0; text-align: center; white-space: nowrap; }
@@ -574,9 +574,9 @@ body[data-screen="quiz"] .bg__floor { opacity: .45; }
 .v-uv-net { animation: vUvB 4s ease-in-out infinite; }
 @keyframes vUvA { 0%, 100% { opacity: 1; } 40%, 70% { opacity: .35; } }
 @keyframes vUvB { 0%, 100% { opacity: .25; } 40%, 70% { opacity: 1; } }
-.v-slide { animation: vSlide 3.2s cubic-bezier(.2, .9, .2, 1) infinite; }
-@keyframes vSlide { 0% { transform: translateX(-260px); } 30%, 92% { transform: translateX(0); } 100% { transform: translateX(0); opacity: 0; } }
-.v-antenna { transform-box: view-box; transform-origin: 200px 120px; animation: vAntenna 3.2s infinite; }
+.v-slide { animation: vSlide 3.6s infinite; }
+@keyframes vSlide { 0% { transform: translateX(-280px); animation-timing-function: cubic-bezier(.2, .9, .2, 1); } 30%, 80% { transform: translateX(0); animation-timing-function: cubic-bezier(.6, 0, .9, .4); } 100% { transform: translateX(300px); } }
+.v-antenna { transform-box: view-box; transform-origin: 200px 120px; animation: vAntenna 3.6s infinite; }
 @keyframes vAntenna { 0%, 26% { transform: rotate(-28deg); } 34% { transform: rotate(32deg); } 42% { transform: rotate(-20deg); } 50% { transform: rotate(13deg); } 58% { transform: rotate(-7deg); } 66% { transform: rotate(3deg); } 74%, 100% { transform: rotate(0); } }
 .v-time-a { animation: vTimeA 1.2s steps(3, jump-none) infinite; }
 .v-time-b { animation: vTimeB 3.6s steps(11, jump-none) infinite; }
@@ -793,9 +793,9 @@ body.is-revealing { overflow: hidden; }
 .cert__terms { left: calc(50% - var(--u) * 300); width: calc(var(--u) * 600); text-align: center; color: #4a4f66; line-height: 1.32; }
 .cert__lvl { inset: 0; pointer-events: none; }
 .cert__lvl > div { position: absolute; }
-.cert__logo3 { left: calc(var(--u) * (612 - 52)); width: calc(var(--u) * 104); bottom: calc(var(--u) * 64); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 3); }
+.cert__logo3 { left: calc(var(--u) * (612 - 42)); width: calc(var(--u) * 84); bottom: calc(var(--u) * 70); display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 2.5); }
 .cert__logo3 span { color: #4a4f66; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
-.cert__logo3 img { width: 100%; height: calc(var(--u) * 34); object-fit: contain; }
+.cert__logo3 img { width: 100%; height: calc(var(--u) * 26); object-fit: contain; }
 .cert--dark .cert__badge { background: #1d2030; }
 
 /* partner strip */
@@ -822,3 +822,48 @@ body[data-screen="quiz"] .partners, body[data-screen="confirm"] .partners, body[
   .reveal.is-open .reveal__inner > * { animation: none !important; }
   .rcard.is-dropping { animation: none; }
 }
+
+/* =====================================================================
+   v4.1 — quiz fits the screen: the Submit button is always visible
+   ===================================================================== */
+.q-actions { background: linear-gradient(to top, var(--ink) 62%, rgba(13,14,19,0)); padding: 14px 0 calc(8px + env(safe-area-inset-bottom)); bottom: 0; }
+@media (max-width: 899px) {
+  body[data-screen="quiz"] .topbar { padding-bottom: 0; }
+  .q-head { margin-bottom: 10px; }
+  .q-head__row { margin-bottom: 6px; }
+  .q-count__n { font-size: 32px; }
+  .tl { height: 36px; }
+  .tl__track, .tl__fill { top: 22px; } .tl__key { top: 18px; } .tl__head { top: 6px; height: 30px; }
+  .q-cheer { font-size: 13.5px; margin-top: 4px; }
+  .q-layout { gap: 12px; }
+  .q-visual { width: min(100%, calc(30dvh * 5 / 3)); max-height: 30dvh; margin: 0 auto; }
+  .q-text { font-size: clamp(18px, 4.9vw, 24px); margin-bottom: 10px; }
+  .opt-card { min-height: 50px; padding: 9px 12px; font-size: 15.5px; }
+  .opts--grid .opt-card { min-height: 64px; gap: 6px; }
+  .opts { gap: 8px; }
+  .q-nudge { margin-top: 6px; min-height: 0; }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  .q-cheer { display: none; }
+  .q-visual { width: min(100%, calc(24dvh * 5 / 3)); max-height: 24dvh; }
+}
+@media (min-width: 900px) {
+  .quiz { padding-bottom: 0; }
+  .q-layout { align-items: center; }
+  .q-visual { position: relative; top: 0; width: 100%; max-height: calc(100dvh - 250px); }
+  .q-actions { position: sticky; bottom: 0; }
+  .q-text { font-size: clamp(22px, 1.2vw + 1.6vh, 30px); }
+}
+@media (min-width: 900px) and (max-height: 800px) {
+  .q-head { margin-bottom: 8px; } .q-head__row { margin-bottom: 4px; }
+  .q-count__n { font-size: 40px; }
+  .q-cheer { display: none; }
+  .opt-card { min-height: 52px; padding: 10px 14px; }
+  .opts--grid .opt-card { min-height: 70px; }
+}
+/* "Not you?" under the Google badge */
+.gbadge__switch { margin-left: auto; background: none; border: 0; padding: 6px 4px; color: var(--mute); font: 500 12.5px/1.2 var(--mono); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.gbadge__switch:hover { color: var(--text); }
+
+/* sticky Submit needs a non-scrolling body: "clip" (not "hidden") keeps sideways overflow cut without breaking sticky */
+body { overflow-x: clip; }
